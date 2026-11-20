@@ -23,8 +23,10 @@ pub struct DailyCostEntry {
 #[derive(Debug, Clone, PartialEq)]
 pub struct DailyActivity {
     pub date: NaiveDate,
-    /// Unknown (`None`) differs from an observed zero-cost day (`Some(0.0)`).
+    /// Known subtotal; unknown (`None`) differs from an observed zero-cost day.
     pub cost: Option<f64>,
+    /// True when one or more contributions to this date could not be priced.
+    pub partial: bool,
 }
 
 /// One provider contribution to a date-bucketed token heatmap.
@@ -203,14 +205,20 @@ pub fn daily_series(
     (0..count)
         .map(|offset| {
             let date = first + Duration::days(offset as i64);
-            let cost = if unknown.contains(&date)
-                || (!totals.contains_key(&date) && !history_coverage_established)
-            {
+            let has_unknown = unknown.contains(&date);
+            let has_total = totals.contains_key(&date);
+            let cost = if has_total {
+                totals.get(&date).copied()
+            } else if has_unknown || !history_coverage_established {
                 None
             } else {
-                Some(totals.get(&date).copied().unwrap_or(0.0))
+                Some(0.0)
             };
-            DailyActivity { date, cost }
+            DailyActivity {
+                date,
+                cost,
+                partial: has_unknown && has_total,
+            }
         })
         .collect()
 }
@@ -442,10 +450,11 @@ mod tests {
     }
 
     #[test]
-    fn daily_series_fills_known_gaps_and_preserves_unknown_days() {
+    fn daily_series_fills_known_gaps_and_preserves_unknown_and_partial_days() {
         let entries = [
             entry("2026-10-20", Some(2.5)),
             entry("2026-10-20T12:00:00Z", Some(1.5)),
+            entry("2026-10-22", Some(0.75)),
             entry("2026-10-22", None),
             entry("2026-10-23", Some(f64::NAN)),
             entry("not-a-date", Some(8.0)),
@@ -456,28 +465,32 @@ mod tests {
             series[0],
             DailyActivity {
                 date: date("2026-10-20"),
-                cost: Some(4.0)
+                cost: Some(4.0),
+                partial: false,
             }
         );
         assert_eq!(
             series[1],
             DailyActivity {
                 date: date("2026-10-21"),
-                cost: Some(0.0)
+                cost: Some(0.0),
+                partial: false,
             }
         );
         assert_eq!(
             series[2],
             DailyActivity {
                 date: date("2026-10-22"),
-                cost: None
+                cost: Some(0.75),
+                partial: true,
             }
         );
         assert_eq!(
             series[3],
             DailyActivity {
                 date: date("2026-10-23"),
-                cost: None
+                cost: None,
+                partial: false,
             }
         );
     }
@@ -622,21 +635,24 @@ mod tests {
             series[0],
             DailyActivity {
                 date: date("2026-10-08"),
-                cost: None
+                cost: None,
+                partial: false,
             }
         );
         assert_eq!(
             series[1],
             DailyActivity {
                 date: date("2026-10-09"),
-                cost: None
+                cost: None,
+                partial: false,
             }
         );
         assert_eq!(
             series[2],
             DailyActivity {
                 date: date("2026-10-10"),
-                cost: Some(2.0)
+                cost: Some(2.0),
+                partial: false,
             }
         );
         assert_eq!(daily_series(&[], None, true), []);

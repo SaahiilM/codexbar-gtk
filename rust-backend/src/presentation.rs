@@ -61,6 +61,8 @@ pub struct SpendDailyPoint {
     /// `None` means unknown/unpriced. `Some(0.0)` is a known zero.
     pub source_amount: Option<f64>,
     pub display_amount: Option<f64>,
+    /// True when source rows contain a known subtotal plus unpriced rows.
+    pub partial: bool,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -308,6 +310,7 @@ pub fn spend_view_model(
                 date: point.date.to_string(),
                 source_amount: point.cost,
                 display_amount: convert(point.cost),
+                partial: point.partial,
             })
             .collect()
     };
@@ -1105,6 +1108,8 @@ mod tests {
             daily: vec![
                 json!({"date":"2026-10-01", "totalCost":2.0}),
                 json!({"date":"2026-10-03", "totalCost":null}),
+                json!({"date":"2026-10-04", "totalCost":0.0}),
+                json!({"date":"2026-10-04", "totalCost":null}),
             ],
             projects: vec![json!({"name":"unknown-cost-project", "totalTokens":12})],
             models: vec![
@@ -1398,10 +1403,12 @@ mod tests {
             &currencies(),
         );
         assert_eq!(view.selected_range, "7 days");
-        assert_eq!(view.daily_chart.len(), 3);
+        assert_eq!(view.daily_chart.len(), 4);
         assert_eq!(view.daily_chart[1].source_amount, None);
         assert_eq!(view.daily_chart[2].source_amount, None);
-        assert_eq!(view.heatmap_daily.len(), 2);
+        assert_eq!(view.daily_chart[3].source_amount, Some(0.0));
+        assert!(view.daily_chart[3].partial);
+        assert_eq!(view.heatmap_daily.len(), 4);
         assert!(!view.history_coverage_established);
         let all = spend_view_model(
             &spend_state(Some(value.clone())),
@@ -1409,7 +1416,7 @@ mod tests {
             &currencies(),
         );
         assert_eq!(all.selected_range, "All");
-        assert_eq!(all.daily_chart.len(), 3);
+        assert_eq!(all.daily_chart.len(), 4);
         let mut covered = value.clone();
         covered.history_coverage_established = true;
         let covered_view = spend_view_model(
@@ -1419,6 +1426,7 @@ mod tests {
         );
         assert_eq!(covered_view.selected_range, "90 days");
         assert_eq!(covered_view.daily_chart[1].source_amount, Some(0.0));
+        assert!(!covered_view.daily_chart[1].partial);
     }
 
     #[test]

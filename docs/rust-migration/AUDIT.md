@@ -8712,3 +8712,39 @@ including retained-error, navigation and app teardown checks. Projection
 tests check the exact currency totals. The daily inspector branch also
 changes the Spend page and smoke fixture and needs separate reconciliation.
 Release metadata now identifies BUILD125. CI is pending.
+
+### E230 — 2026-12-25: daily Spend inspector reconciled with currency isolation
+
+- **Owner/base/source:** local branch `t3/daily-spend-inspector-pr126`, based
+  on published PR #126 head `9719e4598937e86a5b458f6fa1e40317e1fa6e25`.
+  Integrates source commit `5dc2afdcd6ebcd4bf5a27ae3ccf282508317f4f9`.
+  PR #126 was initially observed open and mergeable with one check passed and
+  two pending; at final observation it remained open and mergeable with all
+  three checks passed. No push, publication, release metadata change, or new PR
+  is claimed.
+- **Behavior:** mixed-currency reports keep their per-currency totals and rows,
+  and the daily monetary chart stays suppressed. Single-currency reports keep
+  the daily chart and add pointer selection plus Left/Right/Home/End selection
+  with a visible accessible inspector. Daily priced subtotals mixed with
+  unpriced rows stay marked partial; unknown-only dates remain unavailable and
+  coverage-confirmed gaps remain known zero.
+- **Changed paths:** `rust-core/src/activity.rs`,
+  `rust-backend/src/presentation.rs`, `rust-gtk/src/usage_pages.rs`, and
+  `scripts/smoke-native-usage-pages.sh`. The smoke keeps `mixed` as the default
+  fixture and has a separate `daily` fixture for inspector states. The three
+  PNGs from source commit `5dc2afd` are retained; they were not regenerated on
+  this reconciled base.
+- **Checks:** format checks passed for core, backend, and GTK. Locked tests
+  passed: core 93; backend 100 unit plus 4 integration; GTK 44 passed and 4
+  display-gated tests ignored, run inside `dbus-run-session`. Strict all-target
+  Clippy with `-D warnings` passed for core, backend, and GTK. The native GTK
+  binary built. `bash -n` and `git diff --check` passed. The extracted smoke CLI
+  fixture was run for both modes and its JSON assertions passed.
+- **Runtime/UI smoke:** both full smoke invocations were attempted, but the
+  private Xvfb path is unavailable here (`xvfb-run`, `Xvfb`, and `xdotool` are
+  not installed). The host `DISPLAY=:0` was not used. The script retains its
+  isolated private D-Bus config and separate mixed/daily modes. No combined
+  base UI smoke or screenshot verification is claimed.
+- **Next:** root reviews this local branch, assigns release metadata, and
+  decides whether to publish. This does not establish full v0.84.0 support,
+  account/hour drilldown, macOS parity, or UG acceptance.

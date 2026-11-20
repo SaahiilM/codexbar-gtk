@@ -3,12 +3,23 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 binary=${1:-"$repo_root/rust-gtk/target/debug/codexbar-gtk-native"}
+native_usage_spend_fixture=${NATIVE_USAGE_SPEND_FIXTURE:-mixed}
+case "$native_usage_spend_fixture" in
+    mixed|daily) ;;
+    *) echo "unknown NATIVE_USAGE_SPEND_FIXTURE: $native_usage_spend_fixture" >&2; exit 2 ;;
+esac
+export NATIVE_USAGE_SPEND_FIXTURE="$native_usage_spend_fixture"
 if [[ "${CODEXBAR_NATIVE_USAGE_INNER:-}" != "1" ]]; then
     session_home=$(mktemp -d)
     mkdir -m 700 "$session_home/runtime"
+    cat >"$session_home/dbus-session.conf" <<EOF
+<busconfig><type>session</type><listen>unix:tmpdir=$session_home/runtime</listen><policy context="default"><allow own="*"/><allow send_destination="*"/><allow receive_sender="*"/></policy></busconfig>
+EOF
+    chmod 600 "$session_home/dbus-session.conf"
     status=0
     xvfb-run -a env HOME="$session_home" XDG_RUNTIME_DIR="$session_home/runtime" \
-        dbus-run-session -- env CODEXBAR_NATIVE_USAGE_INNER=1 "$0" "$binary" || status=$?
+        dbus-run-session --config-file="$session_home/dbus-session.conf" -- \
+        env CODEXBAR_NATIVE_USAGE_INNER=1 "$0" "$binary" || status=$?
     rm -rf "$session_home"
     exit "$status"
 fi
@@ -35,6 +46,7 @@ mkdir -p "$runtime_root" "$native_usage_tmp/config" "$native_usage_tmp/data" "$n
 chmod 700 "$runtime_root"
 native_usage_today=$(date -u +%Y-%m-%d)
 native_usage_yesterday=$(date -u -d 'yesterday' +%Y-%m-%d)
+native_usage_two_days_ago=$(date -u -d '2 days ago' +%Y-%m-%d)
 
 cat > "$native_usage_tmp/fake-codexbar" <<'CLI'
 #!/bin/sh
@@ -58,8 +70,16 @@ case "${1-}" in
       : > "$NATIVE_USAGE_COST_DONE"
       exit 0
     fi
-    printf '[{"provider":"codex","currencyCode":"USD","totalCost":12.5,"totalTokens":1200,"sessionCostUSD":1.25,"sessionTokens":100,"last30DaysCostUSD":12.5,"last30DaysTokens":1200,"coverage":{"priced":3,"unpriced":1},"historyCoverageIsEstablished":false,"provenance":"synthetic_history","daily":[{"date":"%s","totalCost":3.25,"totalTokens":800},{"date":"%s","totalCost":1.5,"totalTokens":null},{"date":"%s","totalCost":0,"totalTokens":0}],"projects":[{"name":"Synthetic Workspace","totalCost":12.5,"totalTokens":1200}],"models":[{"name":"Synthetic Model","cost":12.5,"totalTokens":1200}]},{"provider":"claude","currencyCode":"EUR","totalCost":6.25,"totalTokens":400,"sessionCostUSD":0.5,"sessionTokens":40,"daily":[{"date":"%s","totalCost":2.0,"totalTokens":350}],"models":[{"name":"Synthetic Model","cost":6.25,"totalTokens":400}]}]\n' \
-      "$NATIVE_USAGE_TODAY" "$NATIVE_USAGE_TODAY" "$NATIVE_USAGE_YESTERDAY" "$NATIVE_USAGE_TODAY"
+    case "$NATIVE_USAGE_SPEND_FIXTURE" in
+      mixed)
+        printf '[{"provider":"codex","currencyCode":"USD","totalCost":12.5,"totalTokens":1200,"sessionCostUSD":1.25,"sessionTokens":100,"last30DaysCostUSD":12.5,"last30DaysTokens":1200,"coverage":{"priced":3,"unpriced":1},"historyCoverageIsEstablished":false,"provenance":"synthetic_history","daily":[{"date":"%s","totalCost":3.25,"totalTokens":800},{"date":"%s","totalCost":1.5,"totalTokens":null},{"date":"%s","totalCost":0,"totalTokens":0}],"projects":[{"name":"Synthetic Workspace","totalCost":12.5,"totalTokens":1200}],"models":[{"name":"Synthetic Model","cost":12.5,"totalTokens":1200}]},{"provider":"claude","currencyCode":"EUR","totalCost":6.25,"totalTokens":400,"sessionCostUSD":0.5,"sessionTokens":40,"daily":[{"date":"%s","totalCost":2.0,"totalTokens":350}],"models":[{"name":"Synthetic Model","cost":6.25,"totalTokens":400}]}]\n' \
+          "$NATIVE_USAGE_TODAY" "$NATIVE_USAGE_TODAY" "$NATIVE_USAGE_YESTERDAY" "$NATIVE_USAGE_TODAY"
+        ;;
+      daily)
+        printf '[{"provider":"codex","currencyCode":"USD","totalCost":12.5,"totalTokens":1200,"sessionCostUSD":1.25,"sessionTokens":100,"last30DaysCostUSD":12.5,"last30DaysTokens":1200,"coverage":{"priced":3,"unpriced":1},"historyCoverageIsEstablished":false,"provenance":"synthetic_history","daily":[{"date":"%s","totalCost":3.25,"totalTokens":800},{"date":"%s","totalCost":null,"totalTokens":null},{"date":"%s","totalCost":0,"totalTokens":0}],"projects":[{"name":"Synthetic Workspace","totalCost":12.5,"totalTokens":1200}],"models":[{"name":"Synthetic Model","cost":12.5,"totalTokens":1200}]},{"provider":"claude","currencyCode":"USD","totalCost":6.25,"totalTokens":400,"sessionCostUSD":0.5,"sessionTokens":40,"daily":[{"date":"%s","totalCost":null,"totalTokens":350}]}]\n' \
+          "$NATIVE_USAGE_TODAY" "$NATIVE_USAGE_YESTERDAY" "$NATIVE_USAGE_TWO_DAYS_AGO" "$NATIVE_USAGE_TODAY"
+        ;;
+    esac
     : > "$NATIVE_USAGE_COST_DONE"
     ;;
   sessions)
@@ -91,6 +111,7 @@ export XDG_CACHE_HOME="$native_usage_tmp/cache"
 export CODEXBAR_CLI="$native_usage_tmp/fake-codexbar"
 export NATIVE_USAGE_TODAY="$native_usage_today"
 export NATIVE_USAGE_YESTERDAY="$native_usage_yesterday"
+export NATIVE_USAGE_TWO_DAYS_AGO="$native_usage_two_days_ago"
 export NATIVE_USAGE_USAGE_DONE="$native_usage_tmp/usage-done"
 export NATIVE_USAGE_COST_DONE="$native_usage_tmp/cost-done"
 export NATIVE_USAGE_SESSION_DONE="$native_usage_tmp/session-done"
@@ -166,6 +187,9 @@ assert_window 'CodexBar GTK.*Usage & Spend' "Usage & Spend"
 sleep 0.25
 spend_window=$(window_for 'CodexBar GTK.*Usage & Spend')
 capture_window "$spend_window" "${NATIVE_USAGE_SUCCESS_SCREENSHOT:-}"
+if [[ "$NATIVE_USAGE_SPEND_FIXTURE" == mixed ]]; then
+    capture_window "$spend_window" "${NATIVE_USAGE_MIXED_CURRENCY_SCREENSHOT:-}"
+fi
 today_epoch=$(date -u -d "$NATIVE_USAGE_TODAY" +%s)
 first_visible_epoch=$((today_epoch - 364 * 86400))
 first_weekday=$(date -u -d "@$first_visible_epoch" +%w)
@@ -207,6 +231,24 @@ for mode in weekly cumulative daily; do
     sleep 0.2
     capture_window "$spend_window" "$screenshot"
 done
+
+if [[ "$NATIVE_USAGE_SPEND_FIXTURE" == daily ]]; then
+    # The oldest point is known zero, yesterday is unavailable, and today is a
+    # partial known subtotal. Home, Right and End inspect each state.
+    xdotool mousemove --window "$spend_window" 1020 780 click --repeat 10 --delay 35 5
+    sleep 0.3
+    capture_window "$spend_window" ""
+    xdotool mousemove --window "$spend_window" 540 520 click 1
+    xdotool key Home
+    sleep 0.15
+    capture_window "$spend_window" "${NATIVE_USAGE_DAILY_ZERO_SCREENSHOT:-}"
+    xdotool key Right
+    sleep 0.15
+    capture_window "$spend_window" "${NATIVE_USAGE_DAILY_UNAVAILABLE_SCREENSHOT:-}"
+    xdotool key End
+    sleep 0.2
+    capture_window "$spend_window" "${NATIVE_USAGE_DAILY_PARTIAL_SCREENSHOT:-${NATIVE_USAGE_DAILY_SELECTION_SCREENSHOT:-}}"
+fi
 
 # Page routing remains on Gio's central app.page action.
 gapplication action com.steipete.CodexBarGTK page "'sessions'"

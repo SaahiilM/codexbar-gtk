@@ -16,11 +16,33 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD125 keeps Spend totals separate by report currency. UG and C01–CG remain open. |
+| Current phase | BUILD125 keeps Spend totals separate by report currency; the daily inspector is being reconciled on PR #126. UG and C01–CG remain open. |
 | Last observed merge | PR #125 at `201fab6`; all three CI jobs passed on `5fe9384`. |
-| Active implementation | BUILD125 mixed-currency Spend correction. |
-| Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Verify BUILD125 CI, then reconcile the pending daily Spend inspector. |
+| Active implementation | E230 on `t3/daily-spend-inspector-pr126`, based on PR #126 head `9719e45`; local reconciliation only. Root owns release metadata and publication. |
+| Local runtime | Existing E226/E227 private-session evidence remains as recorded. This slice keeps separate mixed-currency and single-currency smoke fixtures; exact results are recorded in AUDIT E230. No host GUI/session or KDE parity claim. |
+| Next | Root reviews E230, assigns release metadata, and decides on publication. PR #126 remains open; its three checks passed at the final observation. |
+
+### E230 — daily Spend selection reconciled with mixed-currency reporting
+
+**Owner/base/status:** implementation sub-agent on
+`t3/daily-spend-inspector-pr126`, based on published PR #126 head `9719e45`.
+The work integrates source commit `5dc2afd`; root owns release metadata and
+publication.
+
+**Scope:** preserve currency isolation by suppressing the monetary daily chart
+for mixed-currency reports. For single-currency reports, retain the daily chart
+and add click plus Left/Right/Home/End selection with a visible amount
+inspector. Keep a priced subtotal marked partial when a date also has unpriced
+rows; keep unknown-only dates unavailable and coverage-confirmed gaps as known
+zero. The smoke script has distinct `mixed` and `daily` synthetic fixture modes.
+
+**Checks/runtime evidence:** see AUDIT E230 for exact integration checks,
+strict Clippy results, private D-Bus GTK tests, and the Xvfb smoke limitation.
+No real providers or host GUI were used.
+
+**Limits/next:** this daily slice does not add hour/account drilldown or claim
+full upstream v0.84.0 support, macOS parity, or UG acceptance. Root review and
+publication are the next steps.
 
 ### BUILD122/E226 — retire Python UI automation
 

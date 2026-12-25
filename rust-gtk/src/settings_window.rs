@@ -1263,29 +1263,14 @@ impl SettingsWindow {
                 enabled_row.add_suffix(&enabled);
                 enabled_row.set_activatable_widget(Some(&enabled));
                 row.add_row(&enabled_row);
-                let source = combo_control(
-                    "Source",
-                    &[
-                        ("Automatic", "auto"),
-                        ("Web", "web"),
-                        ("CLI", "cli"),
-                        ("OAuth", "oauth"),
-                        ("API", "api"),
-                    ],
-                    "auto",
-                );
+                let source_options = provider_source_options(&provider.provider_id);
+                let source = combo_control("Source", source_options, "auto");
                 let provider_id = provider.provider_id.clone();
                 let weak = Rc::downgrade(self);
                 source.connect_selected_notify(move |source| {
                     if let Some(view) = weak.upgrade() {
-                        let selected = source.selected() as usize;
-                        let source = match selected {
-                            1 => ProviderSource::Web,
-                            2 => ProviderSource::Cli,
-                            3 => ProviderSource::Oauth,
-                            4 => ProviderSource::Api,
-                            _ => ProviderSource::Auto,
-                        };
+                        let source =
+                            provider_source_from_selection(source_options, source.selected());
                         view.request(
                             SettingsOperation::ProviderAction {
                                 action: ProviderAction::SetSource { source },
@@ -1910,6 +1895,35 @@ fn combo_control(title: &str, options: &[(&str, &str)], current: &str) -> adw::C
     row
 }
 
+const DEFAULT_PROVIDER_SOURCE_OPTIONS: &[(&str, &str)] = &[
+    ("Automatic", "auto"),
+    ("Web", "web"),
+    ("CLI", "cli"),
+    ("OAuth", "oauth"),
+    ("API", "api"),
+];
+
+const ANTIGRAVITY_SOURCE_OPTIONS: &[(&str, &str)] = &[
+    ("Automatic", "auto"),
+    ("CLI", "cli"),
+    ("CLI statusLine (local snapshot)", "statusline"),
+];
+
+fn provider_source_options(provider_id: &str) -> &'static [(&'static str, &'static str)] {
+    if provider_id == "antigravity" {
+        ANTIGRAVITY_SOURCE_OPTIONS
+    } else {
+        DEFAULT_PROVIDER_SOURCE_OPTIONS
+    }
+}
+
+fn provider_source_from_selection(options: &[(&str, &str)], selected: u32) -> ProviderSource {
+    options
+        .get(selected as usize)
+        .and_then(|(_, value)| ProviderSource::parse(value))
+        .unwrap_or(ProviderSource::Auto)
+}
+
 fn replace_group_rows(
     group: Option<&adw::PreferencesGroup>,
     previous_rows: &RefCell<Vec<adw::PreferencesRow>>,
@@ -2016,5 +2030,64 @@ mod tests {
         options.sync(&row, None);
         assert_eq!(row.selected(), gtk::INVALID_LIST_POSITION);
         assert_eq!(options.selected_value(row.selected()), None);
+    }
+
+    #[test]
+    fn provider_source_options_keep_statusline_antigravity_only() {
+        assert_eq!(
+            provider_source_options("antigravity"),
+            &[
+                ("Automatic", "auto"),
+                ("CLI", "cli"),
+                ("CLI statusLine (local snapshot)", "statusline"),
+            ]
+        );
+        assert_eq!(
+            provider_source_options("codex"),
+            DEFAULT_PROVIDER_SOURCE_OPTIONS
+        );
+        assert_eq!(
+            provider_source_options("claude"),
+            DEFAULT_PROVIDER_SOURCE_OPTIONS
+        );
+
+        let options = provider_source_options("antigravity");
+        let statusline_index = options
+            .iter()
+            .position(|(_, value)| *value == "statusline")
+            .unwrap() as u32;
+        assert_eq!(
+            provider_source_from_selection(options, statusline_index),
+            ProviderSource::Statusline
+        );
+    }
+
+    #[test]
+    #[ignore = "requires a private GTK display"]
+    fn antigravity_source_picker_sends_statusline_only_for_antigravity() {
+        adw::init().unwrap();
+
+        let antigravity_options = provider_source_options("antigravity");
+        let antigravity = combo_control("Source", antigravity_options, "auto");
+        let statusline_index = antigravity_options
+            .iter()
+            .position(|(_, value)| *value == "statusline")
+            .expect("Antigravity exposes statusline");
+        antigravity.set_selected(statusline_index as u32);
+        assert_eq!(
+            provider_source_from_selection(antigravity_options, antigravity.selected()),
+            ProviderSource::Statusline
+        );
+
+        let other_options = provider_source_options("codex");
+        assert!(other_options
+            .iter()
+            .all(|(_, value)| *value != "statusline"));
+        let other = combo_control("Source", other_options, "auto");
+        assert_eq!(other.selected(), 0);
+        assert_eq!(
+            provider_source_from_selection(other_options, u32::MAX),
+            ProviderSource::Auto
+        );
     }
 }

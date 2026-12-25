@@ -1,3 +1,7 @@
+## 0.82.0 (126) — 2026-12-25
+
+Show the date and time for usage updates at least a day old.
+
 ## 0.82.0 (125) — 2026-12-25
 
 Keep Spend totals and model rows separate by report currency. The daily monetary chart is available when reports share one currency.

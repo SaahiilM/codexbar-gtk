@@ -8712,3 +8712,22 @@ including retained-error, navigation and app teardown checks. Projection
 tests check the exact currency totals. The daily inspector branch also
 changes the Spend page and smoke fixture and needs separate reconciliation.
 Release metadata now identifies BUILD125. CI is pending.
+### E230 — 2026-12-24: show calendar dates for older update timestamps
+
+Local candidate on `fix/updated-calendar-date`, based on `201fab6`. Upstream
+v0.88.3 adds a calendar date to update timestamps after 24 hours
+([upstream change](https://github.com/steipete/CodexBar/pull/5831)).
+The GTK dashboard and panel share the updated core formatter. It uses the
+existing UTC convention and adds the year when the timestamp and current
+date fall in different years. Recent timestamps retain relative ages.
+
+All 93 locked core tests passed, including the 24-hour boundary and
+cross-year regression. Core formatting and diff checks passed. The GTK
+display, CI, and release version are pending.
+
+The locked GTK suite subsequently passed with 43 tests and 7 ignored. The
+ignored display-dependent checks and negative SVG loader test were not run.
+
+BUILD126 is reserved for this PR. CI is pending.
+
+Reconciled after PR #126 merged at `3e347f0`. Formatting and diff checks passed. CI pending on the updated branch.

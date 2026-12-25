@@ -16,11 +16,11 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD125 keeps Spend totals separate by report currency. UG and C01–CG remain open. |
-| Last observed merge | PR #125 at `201fab6`; all three CI jobs passed on `5fe9384`. |
-| Active implementation | BUILD125 mixed-currency Spend correction. |
+| Current phase | BUILD126 adds dates to older usage updates. UG and C01–CG remain open. |
+| Last observed merge | PR #126 at `3e347f0`; all three checks passed on `9719e45`. |
+| Active implementation | BUILD126/E230 on `fix/updated-calendar-date`. |
 | Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Verify BUILD125 CI, then reconcile the pending daily Spend inspector. |
+| Next | Verify PR #128 CI, then reconcile the Antigravity source, provider catalog, and daily Spend inspector PRs in build order. |
 
 ### BUILD122/E226 — retire Python UI automation
 

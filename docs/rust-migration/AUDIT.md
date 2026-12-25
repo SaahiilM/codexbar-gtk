@@ -8695,3 +8695,16 @@ Before reconciliation onto BUILD123, 13 dashboard tests, strict GTK Clippy,
 formatting and diff checks passed. The GTK rendered-meter regression passed
 under private Xvfb and D-Bus with synthetic data. Added that test to CI.
 No full desktop smoke or migration-gate acceptance is claimed.
+
+### E230 — 2026-12-24: show calendar dates for older update timestamps
+
+Local candidate on `fix/updated-calendar-date`, based on `201fab6`. Upstream
+v0.88.3 adds a calendar date to update timestamps after 24 hours
+([upstream change](https://github.com/steipete/CodexBar/pull/5831)).
+The GTK dashboard and panel share the updated core formatter. It uses the
+existing UTC convention and adds the year when the timestamp and current
+date fall in different years. Recent timestamps retain relative ages.
+
+All 93 locked core tests passed, including the 24-hour boundary and
+cross-year regression. Core formatting and diff checks passed. The GTK
+display, CI, and release version are pending.

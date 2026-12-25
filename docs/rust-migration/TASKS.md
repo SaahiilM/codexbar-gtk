@@ -6,6 +6,9 @@ history. A checked box means **verified and merged**, not merely implemented.
 
 ## Resume here
 
+**Active upstream compatibility slice:** `t3/catalog-parity-120` updates the
+provider catalog to v0.88.3. Local candidate, release build pending.
+
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
 

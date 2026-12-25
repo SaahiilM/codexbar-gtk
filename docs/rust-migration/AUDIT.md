@@ -8695,3 +8695,17 @@ Before reconciliation onto BUILD123, 13 dashboard tests, strict GTK Clippy,
 formatting and diff checks passed. The GTK rendered-meter regression passed
 under private Xvfb and D-Bus with synthetic data. Added that test to CI.
 No full desktop smoke or migration-gate acceptance is claimed.
+
+### Provider catalog update for upstream v0.88.3
+
+Local candidate from `201fab6`. Adds seven provider IDs, three provider ID
+aliases, and seven tagged upstream monochrome assets, taking the catalog to
+120. Asset sources and the MIT license are recorded in
+[provider artwork provenance](../../assets/provider_icons/UPSTREAM-PROVENANCE.md).
+Provider requests and credentials continue to use the external CodexBar CLI.
+
+The worker passed 94 core tests, 43 GTK tests under private D-Bus, formatting,
+strict Clippy and diff checks. Root built the artwork integration test and
+ran it under private Xvfb and D-Bus with a temporary HOME. It passed, decoding
+the new assets and resolving all seven provider marks as GTK images outside
+the repository directory. No real provider calls or CI result.

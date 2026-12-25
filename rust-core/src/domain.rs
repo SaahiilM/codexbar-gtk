@@ -4,7 +4,7 @@
 //! naive timestamps as UTC. This parser covers its calendar/week-date, basic
 //! and extended date/time, separator, fractional-second and UTC-offset forms.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use chrono::{DateTime, Duration, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Utc, Weekday};
 use serde::{Deserialize, Serialize};
@@ -837,6 +837,8 @@ impl AgentSession {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SpendProvider {
     pub provider: String,
+    #[serde(default = "default_spend_currency")]
+    pub currency: String,
     pub cost: f64,
     pub tokens: i64,
     pub tokens_known: bool,
@@ -851,12 +853,36 @@ pub struct SpendProvider {
     pub cost_known: bool,
 }
 
+fn default_spend_currency() -> String {
+    "USD".to_owned()
+}
+
+/// Monetary totals for one CLI report currency. Cost fields are never added
+/// across these records; callers can convert each currency explicitly.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SpendCurrencyTotal {
+    pub currency: String,
+    pub total_cost: f64,
+    pub cost_known: bool,
+    pub cost_partial: bool,
+    pub session_cost: f64,
+    pub session_cost_known: bool,
+    pub session_cost_partial: bool,
+    pub last30_cost: f64,
+    pub last30_cost_known: bool,
+    pub last30_cost_partial: bool,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SpendSummary {
+    /// Scalar monetary fields are populated only when all usable reports share
+    /// one currency. Their known flags are false and this is `MULTI` otherwise.
     pub total_cost: f64,
     pub cost_known: bool,
     pub cost_partial: bool,
     pub currency: String,
+    #[serde(default)]
+    pub currency_totals: Vec<SpendCurrencyTotal>,
     pub total_tokens: i64,
     pub total_tokens_known: bool,
     pub total_tokens_partial: bool,
@@ -952,13 +978,17 @@ fn spend_sort_float(value: Option<&Value>) -> f64 {
 /// Matches Python's ``spend_from_payloads``: top-level totals take precedence
 /// over nested ``totals`` (never double-counted), unknown costs stay
 /// distinguishable from known zero, and providers without tokens or known
-/// cost are dropped after aggregation.
+/// cost are dropped after aggregation. Each CLI report carries its own
+/// `currencyCode`; absent codes default to USD, and money is not added across
+/// currencies.
 pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericError> {
+    let mut currency_totals = BTreeMap::<String, SpendCurrencyTotal>::new();
     let mut summary = SpendSummary {
         total_cost: 0.0,
         cost_known: false,
         cost_partial: false,
         currency: "USD".to_owned(),
+        currency_totals: Vec::new(),
         total_tokens: 0,
         total_tokens_known: false,
         total_tokens_partial: false,
@@ -1005,6 +1035,7 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
                 .filter(|provider| !provider.is_empty())
                 .unwrap_or("unknown")
                 .to_owned(),
+            currency: "USD".to_owned(),
             cost: 0.0,
             tokens: 0,
             tokens_known: false,
@@ -1045,18 +1076,27 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
             continue;
         }
 
+        let currency = object
+            .get("currencyCode")
+            .and_then(Value::as_str)
+            .map(str::trim)
+            .filter(|currency| !currency.is_empty())
+            .map(str::to_ascii_uppercase)
+            .unwrap_or_else(default_spend_currency);
+        entry.currency = currency.clone();
+        let currency_total =
+            currency_totals
+                .entry(currency.clone())
+                .or_insert_with(|| SpendCurrencyTotal {
+                    currency: currency.clone(),
+                    ..SpendCurrencyTotal::default()
+                });
+
         entry.provenance = object
             .get("provenance")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_owned();
-        if let Some(currency) = object
-            .get("currencyCode")
-            .and_then(Value::as_str)
-            .filter(|currency| !currency.is_empty())
-        {
-            summary.currency = currency.to_owned();
-        }
         if let Some(prov) = object
             .get("provenance")
             .and_then(Value::as_str)
@@ -1102,11 +1142,11 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
                 summary.history_label = Some(label.to_owned());
             }
         }
-        if object
+        let payload_history_coverage_established = object
             .get("historyCoverageIsEstablished")
             .and_then(Value::as_bool)
-            == Some(false)
-        {
+            != Some(false);
+        if !payload_history_coverage_established {
             summary.history_coverage_established = false;
         }
 
@@ -1117,8 +1157,12 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
         if let Some(cost) = optional_float(raw_cost) {
             summary.total_cost += cost;
             summary.cost_known = true;
+            currency_total.total_cost += cost;
+            currency_total.cost_known = true;
             entry.cost = cost;
             entry.cost_known = true;
+        } else {
+            currency_total.cost_partial = true;
         }
 
         let raw_tokens = object
@@ -1140,8 +1184,11 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
         if let Some(session_cost) = optional_float(object.get("sessionCostUSD")) {
             summary.session_cost += session_cost;
             summary.session_cost_known = true;
+            currency_total.session_cost += session_cost;
+            currency_total.session_cost_known = true;
         } else {
             summary.session_cost_partial = true;
+            currency_total.session_cost_partial = true;
         }
         let session_tokens = optional_i64(object.get("sessionTokens"))?;
         if let Some(session_tokens) = session_tokens {
@@ -1163,8 +1210,11 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
         if let Some(last30_cost) = optional_float(object.get("last30DaysCostUSD")) {
             summary.last30_cost += last30_cost;
             summary.last30_cost_known = true;
+            currency_total.last30_cost += last30_cost;
+            currency_total.last30_cost_known = true;
         } else {
             summary.last30_cost_partial = true;
+            currency_total.last30_cost_partial = true;
         }
         if let Some(last30_tokens) = optional_i64(object.get("last30DaysTokens"))? {
             summary.last30_tokens_known = true;
@@ -1208,6 +1258,11 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
             || unpriced
             || unmetered
             || incomplete_truthy;
+        currency_total.cost_partial |= !entry.cost_known
+            || !payload_history_coverage_established
+            || unpriced
+            || unmetered
+            || incomplete_truthy;
 
         if payload_incomplete.is_none() {
             let totals_incomplete = spend_int_or_zero(
@@ -1224,12 +1279,15 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
         if let Some(days) = object.get("daily").and_then(Value::as_array) {
             for day in days {
                 if let Some(day_obj) = day.as_object() {
-                    summary.daily.push(Value::Object(day_obj.clone()));
-                    entry.daily.push(Value::Object(day_obj.clone()));
+                    let day = spend_row_with_currency(&Value::Object(day_obj.clone()), &currency);
+                    summary.daily.push(day.clone());
+                    entry.daily.push(day);
                     if let Some(models) = day_obj.get("modelBreakdowns").and_then(Value::as_array) {
                         for model in models {
-                            if let Some(model_obj) = model.as_object() {
-                                summary.models.push(Value::Object(model_obj.clone()));
+                            if model.is_object() {
+                                summary
+                                    .models
+                                    .push(spend_row_with_currency(model, &currency));
                             }
                         }
                     }
@@ -1239,15 +1297,19 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
         if let Some(projects) = object.get("projects").and_then(Value::as_array) {
             for project in projects {
                 if let Some(project_obj) = project.as_object() {
-                    summary.projects.push(Value::Object(project_obj.clone()));
-                    entry.projects.push(Value::Object(project_obj.clone()));
+                    let project =
+                        spend_row_with_currency(&Value::Object(project_obj.clone()), &currency);
+                    summary.projects.push(project.clone());
+                    entry.projects.push(project);
                 }
             }
         }
         if let Some(models) = object.get("models").and_then(Value::as_array) {
             for model in models {
-                if let Some(model_obj) = model.as_object() {
-                    summary.models.push(Value::Object(model_obj.clone()));
+                if model.is_object() {
+                    summary
+                        .models
+                        .push(spend_row_with_currency(model, &currency));
                 }
             }
         }
@@ -1256,11 +1318,43 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
     }
 
     summary.cost_partial |= summary.error.is_some();
+    summary.currency_totals = currency_totals.into_values().collect();
+    if let Some(currency_total) = summary.currency_totals.first() {
+        if summary.currency_totals.len() == 1 {
+            summary.currency.clone_from(&currency_total.currency);
+            summary.total_cost = currency_total.total_cost;
+            summary.cost_known = currency_total.cost_known;
+            summary.cost_partial = currency_total.cost_partial || summary.error.is_some();
+            summary.session_cost = currency_total.session_cost;
+            summary.session_cost_known = currency_total.session_cost_known;
+            summary.session_cost_partial = currency_total.session_cost_partial;
+            summary.last30_cost = currency_total.last30_cost;
+            summary.last30_cost_known = currency_total.last30_cost_known;
+            summary.last30_cost_partial = currency_total.last30_cost_partial;
+        } else {
+            summary.currency = "MULTI".to_owned();
+            summary.total_cost = 0.0;
+            summary.cost_known = false;
+            summary.session_cost = 0.0;
+            summary.session_cost_known = false;
+            summary.last30_cost = 0.0;
+            summary.last30_cost_known = false;
+        }
+    }
     summary.providers.retain(|p| p.tokens != 0 || p.cost_known);
+    let mixed_currency = summary.currency_totals.len() > 1;
     summary.providers.sort_by(|a, b| {
-        b.cost
-            .partial_cmp(&a.cost)
-            .unwrap_or(std::cmp::Ordering::Equal)
+        let currency_order = if mixed_currency {
+            a.currency.cmp(&b.currency)
+        } else {
+            std::cmp::Ordering::Equal
+        };
+        currency_order
+            .then_with(|| {
+                b.cost
+                    .partial_cmp(&a.cost)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            })
             .then_with(|| b.tokens.cmp(&a.tokens))
     });
     summary.daily.sort_by(|a, b| {
@@ -1269,13 +1363,29 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
         a_date.cmp(b_date)
     });
     summary.projects.sort_by(|a, b| {
+        let currency_order = if mixed_currency {
+            a.get("currencyCode")
+                .and_then(Value::as_str)
+                .cmp(&b.get("currencyCode").and_then(Value::as_str))
+        } else {
+            std::cmp::Ordering::Equal
+        };
         let a_cost = spend_sort_float(a.get("totalCost").filter(|v| spend_json_truthy(v)));
         let b_cost = spend_sort_float(b.get("totalCost").filter(|v| spend_json_truthy(v)));
-        b_cost
-            .partial_cmp(&a_cost)
-            .unwrap_or(std::cmp::Ordering::Equal)
+        currency_order.then_with(|| {
+            b_cost
+                .partial_cmp(&a_cost)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     });
     summary.models.sort_by(|a, b| {
+        let currency_order = if mixed_currency {
+            a.get("currencyCode")
+                .and_then(Value::as_str)
+                .cmp(&b.get("currencyCode").and_then(Value::as_str))
+        } else {
+            std::cmp::Ordering::Equal
+        };
         let a_cost = spend_sort_float(
             a.get("cost")
                 .filter(|v| spend_json_truthy(v))
@@ -1286,12 +1396,49 @@ pub fn spend_from_payloads(payloads: &Value) -> Result<SpendSummary, NumericErro
                 .filter(|v| spend_json_truthy(v))
                 .or_else(|| b.get("totalCost").filter(|v| spend_json_truthy(v))),
         );
-        b_cost
-            .partial_cmp(&a_cost)
-            .unwrap_or(std::cmp::Ordering::Equal)
+        currency_order.then_with(|| {
+            b_cost
+                .partial_cmp(&a_cost)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     });
 
     Ok(summary)
+}
+
+fn spend_row_with_currency(value: &Value, currency: &str) -> Value {
+    let mut row = value.clone();
+    let Some(object) = row.as_object_mut() else {
+        return row;
+    };
+    if object
+        .get("currencyCode")
+        .is_none_or(|value| value.is_null())
+    {
+        object.insert(
+            "currencyCode".to_owned(),
+            Value::String(currency.to_owned()),
+        );
+    }
+    if let Some(models) = object
+        .get_mut("modelBreakdowns")
+        .and_then(Value::as_array_mut)
+    {
+        for model in models {
+            if let Some(model) = model.as_object_mut() {
+                if model
+                    .get("currencyCode")
+                    .is_none_or(|value| value.is_null())
+                {
+                    model.insert(
+                        "currencyCode".to_owned(),
+                        Value::String(currency.to_owned()),
+                    );
+                }
+            }
+        }
+    }
+    row
 }
 
 /// Aggregate provider data consumed by dashboard and tray presentation.
@@ -2299,6 +2446,9 @@ mod tests {
 
         assert_eq!(summary.total_cost, 19.75);
         assert!(summary.cost_known);
+        assert_eq!(summary.currency, "USD");
+        assert_eq!(summary.currency_totals.len(), 1);
+        assert_eq!(summary.currency_totals[0].total_cost, 19.75);
         assert_eq!(summary.total_tokens, 1500);
         assert!(summary.total_tokens_known);
         assert!(!summary.total_tokens_partial);
@@ -2324,6 +2474,99 @@ mod tests {
         assert_eq!(summary.providers[1].cost, 7.25);
         assert_eq!(summary.coverage.get("unpriced"), Some(&1));
         assert_eq!(summary.provenance, "scan");
+    }
+
+    #[test]
+    fn spend_aggregation_keeps_currency_totals_and_model_identity_separate() {
+        let summary = spend_from_payloads(&json!([
+            {
+                "provider": "usd",
+                "currencyCode": " usd ",
+                "totalCost": 10.0,
+                "totalTokens": 100,
+                "sessionCostUSD": 2.0,
+                "last30DaysCostUSD": 20.0,
+                "daily": [{
+                    "date": "2026-10-20",
+                    "totalCost": 4.0,
+                    "modelBreakdowns": [{"modelName": "shared", "cost": 4.0}]
+                }],
+                "models": [{"modelName": "shared", "cost": 10.0}]
+            },
+            {
+                "provider": "eur",
+                "currencyCode": "EUR",
+                "totalCost": 5.0,
+                "totalTokens": 50,
+                "sessionCostUSD": 1.0,
+                "last30DaysCostUSD": 9.0,
+                "daily": [{"date": "2026-10-20", "totalCost": 3.0}],
+                "models": [{"modelName": "shared", "cost": 5.0}]
+            },
+            {
+                "provider": "default-currency-zero",
+                "totalCost": 0.0,
+                "sessionCostUSD": 0.0,
+                "last30DaysCostUSD": 0.0
+            },
+            {"provider": "eur-partial", "currencyCode": "EUR", "totalTokens": 7}
+        ]))
+        .unwrap();
+
+        assert_eq!(summary.currency, "MULTI");
+        assert_eq!(summary.total_cost, 0.0);
+        assert!(!summary.cost_known);
+        assert_eq!(summary.total_tokens, 157);
+        assert_eq!(summary.currency_totals.len(), 2);
+
+        let eur = &summary.currency_totals[0];
+        assert_eq!(eur.currency, "EUR");
+        assert_eq!(eur.total_cost, 5.0);
+        assert!(eur.cost_known);
+        assert!(eur.cost_partial);
+        assert_eq!(eur.session_cost, 1.0);
+        assert_eq!(eur.last30_cost, 9.0);
+
+        let usd = &summary.currency_totals[1];
+        assert_eq!(usd.currency, "USD");
+        assert_eq!(usd.total_cost, 10.0);
+        assert!(usd.cost_known);
+        assert!(!usd.cost_partial);
+        assert_eq!(usd.session_cost, 2.0);
+        assert_eq!(usd.last30_cost, 20.0);
+        assert!(summary
+            .providers
+            .iter()
+            .any(|provider| provider.currency == "USD"));
+        assert!(summary.providers.iter().any(|provider| {
+            provider.provider == "default-currency-zero"
+                && provider.currency == "USD"
+                && provider.cost_known
+                && provider.cost == 0.0
+        }));
+
+        let model_rows = summary
+            .models
+            .iter()
+            .filter(|model| model.get("modelName").and_then(Value::as_str) == Some("shared"))
+            .collect::<Vec<_>>();
+        assert_eq!(model_rows.len(), 3);
+        assert_eq!(
+            model_rows
+                .iter()
+                .filter_map(|model| model.get("currencyCode").and_then(Value::as_str))
+                .collect::<Vec<_>>(),
+            ["EUR", "USD", "USD"]
+        );
+        assert_eq!(
+            summary.daily[0]
+                .get("modelBreakdowns")
+                .and_then(Value::as_array)
+                .and_then(|models| models.first())
+                .and_then(|model| model.get("currencyCode"))
+                .and_then(Value::as_str),
+            Some("USD")
+        );
     }
 
     #[test]
@@ -2380,6 +2623,12 @@ mod tests {
         // total_cost stays 0.0 (known zero from known-zero)
         assert_eq!(summary.total_cost, 0.0);
         assert!(summary.cost_known);
+        assert_eq!(summary.currency, "USD");
+        assert_eq!(summary.currency_totals.len(), 1);
+        assert_eq!(summary.currency_totals[0].currency, "USD");
+        assert_eq!(summary.currency_totals[0].total_cost, 0.0);
+        assert!(summary.currency_totals[0].cost_known);
+        assert!(summary.currency_totals[0].cost_partial);
     }
 
     #[test]

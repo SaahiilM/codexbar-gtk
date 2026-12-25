@@ -8709,3 +8709,5 @@ strict Clippy and diff checks. Root built the artwork integration test and
 ran it under private Xvfb and D-Bus with a temporary HOME. It passed, decoding
 the new assets and resolving all seven provider marks as GTK images outside
 the repository directory. No real provider calls or CI result.
+
+BUILD128 is reserved for this PR. CI is pending.

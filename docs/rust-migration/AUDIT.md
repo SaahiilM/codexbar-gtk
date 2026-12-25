@@ -8695,3 +8695,17 @@ Before reconciliation onto BUILD123, 13 dashboard tests, strict GTK Clippy,
 formatting and diff checks passed. The GTK rendered-meter regression passed
 under private Xvfb and D-Bus with synthetic data. Added that test to CI.
 No full desktop smoke or migration-gate acceptance is claimed.
+
+### Antigravity v0.88.3 source selection candidate
+
+The upstream Antigravity descriptor supports Automatic, CLI and statusLine.
+The upstream config setter validates and persists statusLine, and its Linux
+tests cover the local snapshot reader. GTK sends the exact source to the CLI.
+Its Antigravity picker opens with a prompt because the current provider listing
+does not report the saved source. Automatic remains an explicit action.
+
+The worker passed 104 backend tests, GTK tests, formatting and strict Clippy.
+Integration passed the focused source options test, strict GTK Clippy and the
+GTK picker regression under private Xvfb and D-Bus. The picker test is added to
+CI. The private bus activated portal services through its standard directories.
+No real provider calls, CI result, or release build are recorded here.

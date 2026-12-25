@@ -1264,13 +1264,16 @@ impl SettingsWindow {
                 enabled_row.set_activatable_widget(Some(&enabled));
                 row.add_row(&enabled_row);
                 let source_options = provider_source_options(&provider.provider_id);
-                let source = combo_control("Source", source_options, "auto");
+                let source = combo_control("Source", source_options, "");
                 let provider_id = provider.provider_id.clone();
                 let weak = Rc::downgrade(self);
                 source.connect_selected_notify(move |source| {
+                    let Some(source) =
+                        provider_source_from_selection(source_options, source.selected())
+                    else {
+                        return;
+                    };
                     if let Some(view) = weak.upgrade() {
-                        let source =
-                            provider_source_from_selection(source_options, source.selected());
                         view.request(
                             SettingsOperation::ProviderAction {
                                 action: ProviderAction::SetSource { source },
@@ -1904,6 +1907,7 @@ const DEFAULT_PROVIDER_SOURCE_OPTIONS: &[(&str, &str)] = &[
 ];
 
 const ANTIGRAVITY_SOURCE_OPTIONS: &[(&str, &str)] = &[
+    ("Choose a source", ""),
     ("Automatic", "auto"),
     ("CLI", "cli"),
     ("CLI statusLine (local snapshot)", "statusline"),
@@ -1917,11 +1921,13 @@ fn provider_source_options(provider_id: &str) -> &'static [(&'static str, &'stat
     }
 }
 
-fn provider_source_from_selection(options: &[(&str, &str)], selected: u32) -> ProviderSource {
+fn provider_source_from_selection(
+    options: &[(&str, &str)],
+    selected: u32,
+) -> Option<ProviderSource> {
     options
         .get(selected as usize)
         .and_then(|(_, value)| ProviderSource::parse(value))
-        .unwrap_or(ProviderSource::Auto)
 }
 
 fn replace_group_rows(
@@ -2037,6 +2043,7 @@ mod tests {
         assert_eq!(
             provider_source_options("antigravity"),
             &[
+                ("Choose a source", ""),
                 ("Automatic", "auto"),
                 ("CLI", "cli"),
                 ("CLI statusLine (local snapshot)", "statusline"),
@@ -2052,13 +2059,18 @@ mod tests {
         );
 
         let options = provider_source_options("antigravity");
+        assert_eq!(provider_source_from_selection(options, 0), None);
+        assert_eq!(
+            provider_source_from_selection(options, 1),
+            Some(ProviderSource::Auto)
+        );
         let statusline_index = options
             .iter()
             .position(|(_, value)| *value == "statusline")
             .unwrap() as u32;
         assert_eq!(
             provider_source_from_selection(options, statusline_index),
-            ProviderSource::Statusline
+            Some(ProviderSource::Statusline)
         );
     }
 
@@ -2068,7 +2080,16 @@ mod tests {
         adw::init().unwrap();
 
         let antigravity_options = provider_source_options("antigravity");
-        let antigravity = combo_control("Source", antigravity_options, "auto");
+        let antigravity = combo_control("Source", antigravity_options, "");
+        assert_eq!(
+            provider_source_from_selection(antigravity_options, antigravity.selected()),
+            None
+        );
+        antigravity.set_selected(1);
+        assert_eq!(
+            provider_source_from_selection(antigravity_options, antigravity.selected()),
+            Some(ProviderSource::Auto)
+        );
         let statusline_index = antigravity_options
             .iter()
             .position(|(_, value)| *value == "statusline")
@@ -2076,7 +2097,7 @@ mod tests {
         antigravity.set_selected(statusline_index as u32);
         assert_eq!(
             provider_source_from_selection(antigravity_options, antigravity.selected()),
-            ProviderSource::Statusline
+            Some(ProviderSource::Statusline)
         );
 
         let other_options = provider_source_options("codex");
@@ -2087,7 +2108,7 @@ mod tests {
         assert_eq!(other.selected(), 0);
         assert_eq!(
             provider_source_from_selection(other_options, u32::MAX),
-            ProviderSource::Auto
+            None
         );
     }
 }

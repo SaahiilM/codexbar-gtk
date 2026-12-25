@@ -6,6 +6,9 @@ history. A checked box means **verified and merged**, not merely implemented.
 
 ## Resume here
 
+**Active upstream compatibility slice:** `t3/verify-and-implement-antigravity-source`
+adds the v0.88.3 Antigravity source choices. Local candidate, release build pending.
+
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
 

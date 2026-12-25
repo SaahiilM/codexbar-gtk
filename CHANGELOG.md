@@ -1,3 +1,7 @@
+## 0.82.0 (127) — 2026-12-25
+
+Add the Antigravity CLI statusLine source to Settings.
+
 ## 0.82.0 (124) — 2026-11-20
 
 Dim retained quota meters after a failed refresh and restore their normal colors when fresh data arrives.

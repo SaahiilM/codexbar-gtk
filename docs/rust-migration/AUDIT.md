@@ -8709,3 +8709,5 @@ Integration passed the focused source options test, strict GTK Clippy and the
 GTK picker regression under private Xvfb and D-Bus. The picker test is added to
 CI. The private bus activated portal services through its standard directories.
 No real provider calls, CI result, or release build are recorded here.
+
+BUILD127 is reserved for this PR. CI is pending.

@@ -2651,6 +2651,36 @@ mod tests {
     }
 
     #[test]
+    fn v0883_provider_ids_normalize_synthetic_usage_to_catalog_metadata() {
+        for (id, name, color) in [
+            ("googledeveloper", "Google Developer Program", "#5B8DEF"),
+            ("google-developer", "Google Developer Program", "#5B8DEF"),
+            ("trustedrouter", "TrustedRouter", "#A9CDB9"),
+            ("morse", "Morse", "#44566B"),
+            ("meshy", "Meshy", "#B3F12A"),
+            ("higgsfield", "Higgsfield", "#C4FF38"),
+            ("googleaiultra", "Google AI Ultra", "#4285F4"),
+            ("lumo", "Proton Lumo", "#6D4AFF"),
+            ("proton-lumo", "Proton Lumo", "#6D4AFF"),
+            ("lumo-code", "Proton Lumo", "#6D4AFF"),
+        ] {
+            let provider = provider_usage_from_value(&json!({
+                "provider": id,
+                "usage": {
+                    "primary": {"usedPercent": 25, "windowMinutes": 300}
+                }
+            }))
+            .unwrap()
+            .unwrap();
+            assert_eq!(provider.provider_id, id, "{id}");
+            assert_eq!(provider.display_name, name, "{id}");
+            assert_eq!(provider.accent_color, color, "{id}");
+            assert_eq!(provider.windows[0].used_percent, 25.0, "{id}");
+            assert!(provider.windows[0].usage_known, "{id}");
+        }
+    }
+
+    #[test]
     fn shared_b10_provider_fixture_normalizes_full_envelope() {
         let payload: Value =
             serde_json::from_str(include_str!("../../tests/fixtures/b10/provider_usage.json"))

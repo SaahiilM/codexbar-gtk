@@ -37,3 +37,22 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## CodexBar v0.88.3 additions
+
+The following monochrome SVGs are copied byte-for-byte from the v0.88.3 release
+tag, resolved to source commit `d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68`:
+
+- `ProviderIcon-googledeveloper.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-googledeveloper.svg)
+- `ProviderIcon-trustedrouter.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-trustedrouter.svg)
+- `ProviderIcon-morse.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-morse.svg)
+- `ProviderIcon-meshy.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-meshy.svg)
+- `ProviderIcon-higgsfield.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-higgsfield.svg)
+- `ProviderIcon-googleaiultra.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-googleaiultra.svg)
+- `ProviderIcon-lumo.svg` — [tagged upstream resource](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/Sources/CodexBar/Resources/ProviderIcon-lumo.svg)
+
+The existing `LICENSE-CodexBar` notice also matches the tagged
+[v0.88.3 MIT license](https://github.com/steipete/CodexBar/blob/d96dcb15f2c1e7cd74e508ab29ea0f316af3bf68/LICENSE).
+The tag has no brand-color variants for these providers, so the native renderer
+uses the monochrome resources with the accent colors recorded from the tagged
+provider descriptors.

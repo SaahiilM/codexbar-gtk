@@ -486,7 +486,7 @@ mod tests {
     }
 
     #[test]
-    fn embedded_catalog_has_python_aliases_and_provider_fallback_assets() {
+    fn embedded_catalog_has_provider_aliases_and_fallback_assets() {
         assert!(asset("Brand-ProviderIcon-codex.png").is_some());
         assert!(asset("ProviderIcon-kimi.svg").is_some());
         assert!(asset("ProviderIcon-deepseek.svg").is_some());
@@ -498,6 +498,23 @@ mod tests {
         assert!(asset("ProviderIcon-opendesign.svg").is_some());
         assert!(asset("ProviderIcon-siliconflow.svg").is_some());
         assert!(asset("ProviderIcon-tripo.svg").is_some());
+        for id in [
+            "googledeveloper",
+            "trustedrouter",
+            "morse",
+            "meshy",
+            "higgsfield",
+            "googleaiultra",
+            "lumo",
+        ] {
+            assert!(
+                asset(&format!("ProviderIcon-{id}.svg")).is_some(),
+                "missing artwork for {id}"
+            );
+        }
+        assert_eq!(icon_id("google-developer"), "googledeveloper");
+        assert_eq!(icon_id("proton-lumo"), "lumo");
+        assert_eq!(icon_id("lumo-code"), "lumo");
         assert!(embedded::PROVIDER_ASSETS.len() >= 110);
         assert_eq!(icon_id("not-in-the-catalog"), "not-in-the-catalog");
     }

@@ -8732,6 +8732,24 @@ BUILD126 is reserved for this PR. CI is pending.
 
 Reconciled after PR #126 merged at `3e347f0`. Formatting and diff checks passed. CI pending on the updated branch.
 
+### Antigravity v0.88.3 source selection candidate
+
+The upstream Antigravity descriptor supports Automatic, CLI and statusLine.
+The upstream config setter validates and persists statusLine, and its Linux
+tests cover the local snapshot reader. GTK sends the exact source to the CLI.
+Its Antigravity picker opens with a prompt because the current provider listing
+does not report the saved source. Automatic remains an explicit action.
+
+The worker passed 104 backend tests, GTK tests, formatting and strict Clippy.
+Integration passed the focused source options test, strict GTK Clippy and the
+GTK picker regression under private Xvfb and D-Bus. The picker test is added to
+CI. The private bus activated portal services through its standard directories.
+No real provider calls, CI result, or release build are recorded here.
+
+BUILD127 is reserved for this PR. CI is pending.
+
+Reconciled after PR #128 merged at `3a69f7c`. Formatting, workflow YAML, and diff checks passed. CI pending.
+
 ### E231 — 2026-12-25: daily Spend inspector reconciled with currency isolation
 
 - **Owner/base/source:** local branch `t3/daily-spend-inspector-pr126`, based
@@ -8774,4 +8792,4 @@ under private Xvfb and D-Bus in both `mixed` and `daily` fixture modes.
 Both runs passed. BUILD129 adds the daily fixture run to CI. Published CI
 results are pending.
 
-Reconciled onto `main` at `3a69f7c` after PR #128 merged; renumbered to E231 to avoid collision with the merged E230 timestamp entry. CI run `51734084394` on prior head `322548a` failed the private-Weston page-state step after the new inspector shifted the Spend content children: the expected `1.2K tokens` label was at `/generic[8]` while the test context still required `/generic[7]`. Updated the page-state context to `/generic[8]`. Local checks passed: formatting, strict all-target Clippy, `bash -n`, workflow YAML parsing, and `git diff --check`; locked tests passed for core (94), backend (100 unit plus 4 integration), GTK (44 passed, 4 display-gated ignored; main 1 passed, 1 ignored; linkage 1 passed; asset and SVG tests ignored), and UI tool tests (3 library plus 31 binary). No new host GUI or private Xvfb smoke is claimed for the reconciled head; exact-head CI pending.
+Reconciled onto `main` at `78b3dcf` after PR #127 merged. CI run `51734084394` on prior head `322548a` failed the private-Weston page-state step after the new inspector shifted the Spend content children: the expected `1.2K tokens` label was at `/generic[8]` while the test context still required `/generic[7]`. Updated the page-state context to `/generic[8]`. Local checks passed on the combined head: formatting, strict all-target Clippy, `bash -n`, workflow YAML parsing, and `git diff --check`; locked tests passed for core (94), backend (101 unit plus 4 integration), GTK (44 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored), and UI tool tests (3 library plus 31 binary). No new host GUI or private Xvfb smoke is claimed for the reconciled head; exact-head CI pending.

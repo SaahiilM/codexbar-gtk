@@ -17,19 +17,19 @@ saved selection in GTK pickers when it is outside the supported options.
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
 | Current phase | BUILD129 adds the daily Spend chart inspector. UG and C01–CG remain open. |
-| Last observed merge | PR #128 at `3a69f7c`; earlier PR #126 merged at `3e347f0` after all three checks passed on `9719e45`. |
+| Last observed merge | PR #127 at `78b3dcf`; earlier PR #128 at `3a69f7c` and PR #126 at `3e347f0` after all three checks passed on `9719e45`. |
 | Active implementation | BUILD129/E231 on `t3/daily-spend-inspector-pr126`, based on merged PR #126 and reconciled with `main`. |
 | Local runtime | Existing E226/E227 private-session evidence remains as recorded. This slice keeps separate mixed-currency and single-currency smoke fixtures; exact results are recorded in AUDIT E231. No host GUI/session or KDE parity claim. |
-| Next | Verify BUILD129 CI in mixed-currency and daily fixture modes; reconcile the remaining provider catalog and Antigravity PRs in build order. |
+| Next | Verify BUILD129 CI in mixed-currency and daily fixture modes, including page state, then reconcile the provider catalog PR. |
 
 ### E231 — daily Spend selection reconciled with mixed-currency reporting
 
 **Owner/base/status:** implementation sub-agent on
 `t3/daily-spend-inspector-pr126`, based on published PR #126 head `9719e45`.
 The work integrates source commit `5dc2afd`; root owns release metadata and
-publication. The branch was reconciled onto `main` at `3a69f7c`; the audit entry
-was renumbered from E230 to E231 to avoid collision with the merged timestamp
-entry.
+publication. The branch was reconciled onto `main` at `3a69f7c` and then
+`78b3dcf` after PR #127 merged; the audit entry was renumbered from E230 to
+E231 to avoid collision with the merged timestamp entry.
 
 **Scope:** preserve currency isolation by suppressing the monetary daily chart
 for mixed-currency reports. For single-currency reports, retain the daily chart
@@ -43,10 +43,10 @@ strict Clippy results, private D-Bus GTK tests, and the Xvfb smoke limitation.
 No real providers or host GUI were used.
 
 **Limits/next:** this daily slice does not add hour/account drilldown or claim
-full upstream v0.84.0 support, macOS parity, or UG acceptance. After
-reconciliation onto `main` at `3a69f7c`, the page-state AT-SPI context was
-updated from `/generic[7]` to `/generic[8]` to account for the added inspector
-label; exact-head CI is pending.
+full upstream v0.84.0 support, macOS parity, or UG acceptance. The page-state
+AT-SPI context was updated from `/generic[7]` to `/generic[8]` to account for
+the added inspector label after the prior head failed CI; exact-head CI is
+pending.
 
 ### BUILD122/E226 — retire Python UI automation
 

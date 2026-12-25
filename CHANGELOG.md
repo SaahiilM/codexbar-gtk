@@ -2,6 +2,10 @@
 
 Inspect individual days on the Spend chart with the pointer or keyboard. Daily amounts distinguish known zero, unavailable data, and partial totals.
 
+## 0.82.0 (127) — 2026-12-25
+
+Add the Antigravity CLI statusLine source to Settings.
+
 ## 0.82.0 (126) — 2026-12-25
 
 Show the date and time for usage updates at least a day old.

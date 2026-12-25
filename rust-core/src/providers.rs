@@ -336,6 +336,18 @@ pub const PROVIDERS: &[ProviderMetadata] = &[
         accent_color: "#2365D1",
     },
     ProviderMetadata {
+        id: "googleaiultra",
+        name: "Google AI Ultra",
+        short_name: "AI Ultra",
+        accent_color: "#4285F4",
+    },
+    ProviderMetadata {
+        id: "googledeveloper",
+        name: "Google Developer Program",
+        short_name: "Google Developer Program",
+        accent_color: "#5B8DEF",
+    },
+    ProviderMetadata {
         id: "grok",
         name: "Grok",
         short_name: "Grok",
@@ -352,6 +364,12 @@ pub const PROVIDERS: &[ProviderMetadata] = &[
         name: "Helmcode",
         short_name: "Helmcode",
         accent_color: "#2563EB",
+    },
+    ProviderMetadata {
+        id: "higgsfield",
+        name: "Higgsfield",
+        short_name: "Higgsfield",
+        accent_color: "#C4FF38",
     },
     ProviderMetadata {
         id: "huggingface",
@@ -438,10 +456,22 @@ pub const PROVIDERS: &[ProviderMetadata] = &[
         accent_color: "#0F172A",
     },
     ProviderMetadata {
+        id: "lumo",
+        name: "Proton Lumo",
+        short_name: "Proton Lumo",
+        accent_color: "#6D4AFF",
+    },
+    ProviderMetadata {
         id: "manus",
         name: "Manus",
         short_name: "Manus",
         accent_color: "#FF5722",
+    },
+    ProviderMetadata {
+        id: "meshy",
+        name: "Meshy",
+        short_name: "Meshy",
+        accent_color: "#B3F12A",
     },
     ProviderMetadata {
         id: "mimo",
@@ -466,6 +496,12 @@ pub const PROVIDERS: &[ProviderMetadata] = &[
         name: "Moonshot",
         short_name: "Moonshot",
         accent_color: "#0B5FFF",
+    },
+    ProviderMetadata {
+        id: "morse",
+        name: "Morse",
+        short_name: "Morse",
+        accent_color: "#44566B",
     },
     ProviderMetadata {
         id: "munito",
@@ -666,6 +702,12 @@ pub const PROVIDERS: &[ProviderMetadata] = &[
         accent_color: "#F8CF00",
     },
     ProviderMetadata {
+        id: "trustedrouter",
+        name: "TrustedRouter",
+        short_name: "TrustedRouter",
+        accent_color: "#A9CDB9",
+    },
+    ProviderMetadata {
         id: "typesafe",
         name: "TypeSafe",
         short_name: "TypeSafe",
@@ -763,7 +805,7 @@ pub const PROVIDERS: &[ProviderMetadata] = &[
     },
 ];
 
-const ALIASES: [(&str, &str); 7] = [
+const ALIASES: [(&str, &str); 10] = [
     ("azure-openai", "azureopenai"),
     ("abacusai", "abacus"),
     ("alibaba-coding-plan", "alibaba"),
@@ -771,6 +813,9 @@ const ALIASES: [(&str, &str); 7] = [
     ("qwen-cloud", "qwencloud"),
     ("groqcloud", "groq"),
     ("open-design", "opendesign"),
+    ("google-developer", "googledeveloper"),
+    ("proton-lumo", "lumo"),
+    ("lumo-code", "lumo"),
 ];
 
 /// Resolve a configuration ID to the current ID used in usage payloads.
@@ -865,7 +910,7 @@ mod tests {
 
     #[test]
     fn catalog_is_sorted_and_all_ids_resolve() {
-        assert_eq!(PROVIDERS.len(), 113);
+        assert_eq!(PROVIDERS.len(), 120);
         assert!(PROVIDERS.windows(2).all(|pair| pair[0].id < pair[1].id));
         let ids = all_provider_ids();
         assert_eq!(ids.len(), PROVIDERS.len());
@@ -885,6 +930,9 @@ mod tests {
             ("qwen-cloud", "qwencloud"),
             ("groqcloud", "groq"),
             ("open-design", "opendesign"),
+            ("google-developer", "googledeveloper"),
+            ("proton-lumo", "lumo"),
+            ("lumo-code", "lumo"),
         ];
         for (alias, expected) in cases {
             assert_eq!(canonical_id(alias), expected);
@@ -945,6 +993,8 @@ mod tests {
         assert_eq!(short_name("unknown-provider_id"), "Unknown Provider Id");
         assert_eq!(accent_color("unknown-provider_id"), FALLBACK_ACCENT_COLOR);
         assert_eq!(canonical_id("not-known"), "not-known");
+        assert_eq!(canonical_id("google-ai-ultra"), "google-ai-ultra");
+        assert!(provider("google-ai-ultra").is_none());
     }
 
     #[test]
@@ -957,6 +1007,21 @@ mod tests {
         ] {
             assert_eq!(display_name(provider_id), name);
             assert_eq!(accent_color(provider_id), color);
+        }
+    }
+
+    #[test]
+    fn v0883_provider_short_names_match_descriptor_metadata() {
+        for (provider_id, expected) in [
+            ("googledeveloper", "Google Developer Program"),
+            ("trustedrouter", "TrustedRouter"),
+            ("morse", "Morse"),
+            ("meshy", "Meshy"),
+            ("higgsfield", "Higgsfield"),
+            ("googleaiultra", "AI Ultra"),
+            ("lumo", "Proton Lumo"),
+        ] {
+            assert_eq!(short_name(provider_id), expected, "{provider_id}");
         }
     }
 

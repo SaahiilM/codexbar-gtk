@@ -8750,6 +8750,24 @@ BUILD127 is reserved for this PR. CI is pending.
 
 Reconciled after PR #128 merged at `3a69f7c`. Formatting, workflow YAML, and diff checks passed. CI pending.
 
+### Provider catalog update for upstream v0.88.3
+
+Local candidate from `201fab6`. Adds seven provider IDs, three provider ID
+aliases, and seven tagged upstream monochrome assets, taking the catalog to
+120. Asset sources and the MIT license are recorded in
+[provider artwork provenance](../../assets/provider_icons/UPSTREAM-PROVENANCE.md).
+Provider requests and credentials continue to use the external CodexBar CLI.
+
+The worker passed 94 core tests, 43 GTK tests under private D-Bus, formatting,
+strict Clippy and diff checks. Root built the artwork integration test and
+ran it under private Xvfb and D-Bus with a temporary HOME. It passed, decoding
+the new assets and resolving all seven provider marks as GTK images outside
+the repository directory. No real provider calls or CI result.
+
+BUILD128 is reserved for this PR. CI is pending.
+
+Reconciled onto `main` at `78b3dcf` after PR #127 merged. Formatting, strict all-target Clippy, workflow YAML parsing, and `git diff --check` passed. Locked tests passed on the combined head: core (96); backend (101 unit plus 4 integration); GTK (43 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored). No host GUI smoke or exact-head CI is claimed; CI pending.
+
 ### E231 — 2026-12-25: daily Spend inspector reconciled with currency isolation
 
 - **Owner/base/source:** local branch `t3/daily-spend-inspector-pr126`, based
@@ -8793,3 +8811,5 @@ Both runs passed. BUILD129 adds the daily fixture run to CI. Published CI
 results are pending.
 
 Reconciled onto `main` at `78b3dcf` after PR #127 merged. CI run `51734084394` on prior head `322548a` failed the private-Weston page-state step after the new inspector shifted the Spend content children: the expected `1.2K tokens` label was at `/generic[8]` while the test context still required `/generic[7]`. Updated the page-state context to `/generic[8]`. Local checks passed on the combined head: formatting, strict all-target Clippy, `bash -n`, workflow YAML parsing, and `git diff --check`; locked tests passed for core (94), backend (101 unit plus 4 integration), GTK (44 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored), and UI tool tests (3 library plus 31 binary). No new host GUI or private Xvfb smoke is claimed for the reconciled head; exact-head CI pending.
+
+Reconciled onto `main` at `64c9eaf` after PR #129 (provider catalog, BUILD128) merged. CI run on prior head `1444569` passed all three checks, including the private-Weston page-state step with `/generic[8]`. BUILD129 remains current; exact-head CI pending.

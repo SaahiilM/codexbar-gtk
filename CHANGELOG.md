@@ -2,6 +2,10 @@
 
 Show the date and time for usage updates at least a day old.
 
+## 0.82.0 (125) — 2026-12-25
+
+Keep Spend totals and model rows separate by report currency. The daily monetary chart is available when reports share one currency.
+
 ## 0.82.0 (124) — 2026-11-20
 
 Dim retained quota meters after a failed refresh and restore their normal colors when fresh data arrives.

@@ -6,8 +6,8 @@ history. A checked box means **verified and merged**, not merely implemented.
 
 ## Resume here
 
-**Active upstream compatibility slice:** `fix/updated-calendar-date` adapts
-v0.88.3 update timestamps. BUILD126 candidate.
+**Active upstream compatibility slice:** `t3/verify-and-fix-mixed-currency-spend`
+keeps cost totals and Models rows separate by currency in BUILD125.
 
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
@@ -16,11 +16,11 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD124 macOS feature parity: distinguish retained quota readings after refresh failure. UG and C01–CG remain open. |
-| Last observed merge | PR #125 at `201fab6` with three successful CI jobs on `5fe9384`. |
-| Active implementation | BUILD126. Show the date and time for usage updates at least a day old. |
+| Current phase | BUILD126 adds dates to older usage updates. UG and C01–CG remain open. |
+| Last observed merge | PR #126 at `3e347f0`; all three checks passed on `9719e45`. |
+| Active implementation | BUILD126/E230 on `fix/updated-calendar-date`. |
 | Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Review BUILD126 and verify CI. Reconcile build metadata with earlier PRs before merge. |
+| Next | Verify PR #128 CI, then reconcile the Antigravity source, provider catalog, and daily Spend inspector PRs in build order. |
 
 ### BUILD122/E226 — retire Python UI automation
 

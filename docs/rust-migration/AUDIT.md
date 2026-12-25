@@ -8696,6 +8696,22 @@ formatting and diff checks passed. The GTK rendered-meter regression passed
 under private Xvfb and D-Bus with synthetic data. Added that test to CI.
 No full desktop smoke or migration-gate acceptance is claimed.
 
+### v0.88.3 mixed-currency Spend candidate
+
+Upstream cost reports carry an optional report-level currency code. The
+parser now keeps monetary totals and same-named model rows separate by
+report currency. The dashboard and Spend page show per-currency amounts.
+The monetary day chart requires one report currency. Token counts and
+known-zero, unavailable, and partial cost semantics are covered by tests.
+
+The worker passed 93 core, 104 backend and 45 GTK tests, with seven GTK
+ignores. Formatting, strict Clippy, shell syntax and diff checks passed.
+Root rebuilt the native app and ran the Spend/Sessions smoke with synthetic
+USD and EUR CLI payloads under private Xvfb and D-Bus. The smoke passed,
+including retained-error, navigation and app teardown checks. Projection
+tests check the exact currency totals. The daily inspector branch also
+changes the Spend page and smoke fixture and needs separate reconciliation.
+Release metadata now identifies BUILD125. CI is pending.
 ### E230 — 2026-12-24: show calendar dates for older update timestamps
 
 Local candidate on `fix/updated-calendar-date`, based on `201fab6`. Upstream
@@ -8713,3 +8729,5 @@ The locked GTK suite subsequently passed with 43 tests and 7 ignored. The
 ignored display-dependent checks and negative SVG loader test were not run.
 
 BUILD126 is reserved for this PR. CI is pending.
+
+Reconciled after PR #126 merged at `3e347f0`. Formatting and diff checks passed. CI pending on the updated branch.

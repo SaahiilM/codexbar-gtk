@@ -230,17 +230,56 @@ pub fn project_dashboard(
     let spend_summary = snapshot
         .spend
         .as_ref()
-        .filter(|summary| summary.cost_known)
         .map(|summary| {
             let partial = summary.cost_partial || snapshot.cost_error.is_some();
+            if summary.currency_totals.len() > 1 {
+                let values = summary
+                    .currency_totals
+                    .iter()
+                    .map(|total| {
+                        if !total.cost_known {
+                            return format!("{} —", total.currency);
+                        }
+                        let source = total.currency.as_str();
+                        let (amount, code) = convert_or_source(
+                            total.total_cost,
+                            source,
+                            &preferred_currency,
+                            currencies,
+                        );
+                        let currency_label = if source.eq_ignore_ascii_case(&code) {
+                            source.to_owned()
+                        } else {
+                            format!("{source} → {code}")
+                        };
+                        format!(
+                            "{}{} {}",
+                            if total.cost_partial || snapshot.cost_error.is_some() {
+                                "≥ "
+                            } else {
+                                ""
+                            },
+                            currency_label,
+                            formatting::format_currency(Some(amount), &code, false)
+                        )
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" · ");
+                let caption = if partial {
+                    "Known subtotal by currency"
+                } else {
+                    "Totals by currency"
+                };
+                return (values, Some(caption.to_owned()));
+            }
+            if !summary.cost_known {
+                return ("—".to_owned(), None);
+            }
             let caption = if partial {
                 Some("Known subtotal".to_owned())
             } else {
                 summary.history_label.clone()
             };
-            if !summary.cost_known {
-                return ("—".to_owned(), None);
-            }
             let source = summary.currency.as_str();
             let (amount, code) =
                 convert_or_source(summary.total_cost, source, &preferred_currency, currencies);
@@ -975,6 +1014,7 @@ mod tests {
             cost_known: known,
             cost_partial: partial,
             currency: "USD".into(),
+            currency_totals: vec![],
             total_tokens: 10,
             total_tokens_known: true,
             total_tokens_partial: false,
@@ -1491,6 +1531,32 @@ mod tests {
         );
         assert_eq!(unknown.spend, "—");
         assert_eq!(unknown.spend_caption, None);
+    }
+
+    #[test]
+    fn dashboard_spend_keeps_mixed_currency_totals_separate() {
+        let summary = codexbar_core::domain::spend_from_payloads(&serde_json::json!([
+            {"provider":"usd", "currencyCode":"USD", "totalCost":10.0},
+            {"provider":"eur", "currencyCode":"EUR", "totalCost":5.0}
+        ]))
+        .unwrap();
+        let mut current = snapshot(vec![]);
+        current.spend = Some(summary);
+        let model = project_dashboard(
+            &state(BackendStatus::Ready, Some(current)),
+            &Map::new(),
+            &CurrencyCatalog::default(),
+            Utc::now(),
+        );
+        assert_eq!(
+            model.spend,
+            format!(
+                "EUR {} · USD {}",
+                formatting::format_currency(Some(5.0), "EUR", false),
+                formatting::format_currency(Some(10.0), "USD", false)
+            )
+        );
+        assert_eq!(model.spend_caption.as_deref(), Some("Totals by currency"));
     }
 
     #[test]

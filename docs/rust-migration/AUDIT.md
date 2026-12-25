@@ -8749,3 +8749,21 @@ No real provider calls, CI result, or release build are recorded here.
 BUILD127 is reserved for this PR. CI is pending.
 
 Reconciled after PR #128 merged at `3a69f7c`. Formatting, workflow YAML, and diff checks passed. CI pending.
+
+### Provider catalog update for upstream v0.88.3
+
+Local candidate from `201fab6`. Adds seven provider IDs, three provider ID
+aliases, and seven tagged upstream monochrome assets, taking the catalog to
+120. Asset sources and the MIT license are recorded in
+[provider artwork provenance](../../assets/provider_icons/UPSTREAM-PROVENANCE.md).
+Provider requests and credentials continue to use the external CodexBar CLI.
+
+The worker passed 94 core tests, 43 GTK tests under private D-Bus, formatting,
+strict Clippy and diff checks. Root built the artwork integration test and
+ran it under private Xvfb and D-Bus with a temporary HOME. It passed, decoding
+the new assets and resolving all seven provider marks as GTK images outside
+the repository directory. No real provider calls or CI result.
+
+BUILD128 is reserved for this PR. CI is pending.
+
+Reconciled onto `main` at `78b3dcf` after PR #127 merged. Formatting, strict all-target Clippy, workflow YAML parsing, and `git diff --check` passed. Locked tests passed on the combined head: core (96); backend (101 unit plus 4 integration); GTK (43 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored). No host GUI smoke or exact-head CI is claimed; CI pending.

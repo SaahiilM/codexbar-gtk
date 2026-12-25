@@ -55,6 +55,51 @@ fn provider_artwork_decodes_outside_repository_cwd_and_keeps_textual_fallback() 
         );
     }
 
+    for (provider_id, artwork) in [
+        (
+            "googledeveloper",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-googledeveloper.svg")
+                .as_slice(),
+        ),
+        (
+            "trustedrouter",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-trustedrouter.svg").as_slice(),
+        ),
+        (
+            "morse",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-morse.svg").as_slice(),
+        ),
+        (
+            "meshy",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-meshy.svg").as_slice(),
+        ),
+        (
+            "higgsfield",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-higgsfield.svg").as_slice(),
+        ),
+        (
+            "googleaiultra",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-googleaiultra.svg").as_slice(),
+        ),
+        (
+            "lumo",
+            include_bytes!("../../assets/provider_icons/ProviderIcon-lumo.svg").as_slice(),
+        ),
+    ] {
+        let texture = gtk::gdk::Texture::from_bytes(&gtk::glib::Bytes::from_static(artwork))
+            .unwrap_or_else(|error| panic!("GDK failed to decode {provider_id} SVG: {error}"));
+        assert!(texture.width() > 0, "{provider_id} artwork has no width");
+        let display_name = codexbar_core::providers::display_name(provider_id);
+        let accent_color = codexbar_core::providers::accent_color(provider_id);
+        let mark =
+            codexbar_gtk_native::icons::provider_mark(provider_id, &display_name, accent_color, 30);
+        assert_eq!(
+            mark.type_().name(),
+            "GtkImage",
+            "{provider_id} mark fallback"
+        );
+    }
+
     let brand = codexbar_gtk_native::icons::provider_mark("codex", "Codex", "#10A37F", 38);
     assert_eq!(brand.type_().name(), "GtkImage");
     assert_eq!(brand.accessible_role(), gtk::AccessibleRole::Presentation);

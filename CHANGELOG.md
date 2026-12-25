@@ -1,3 +1,7 @@
+## 0.82.0 (128) — 2026-12-25
+
+Add seven CodexBar v0.88.3 providers and their icons to the GTK catalog.
+
 ## 0.82.0 (127) — 2026-12-25
 
 Add the Antigravity CLI statusLine source to Settings.

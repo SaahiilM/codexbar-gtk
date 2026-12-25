@@ -2334,7 +2334,7 @@ async fn run_page_state(
         false,
         None,
         Duration::from_secs(10),
-        Some("path-fragment:CodexBar GTK — Usage & Spend/generic[1]:/generic[0]:/generic[0]:/group[0]:/generic[7]"),
+        Some("path-fragment:CodexBar GTK — Usage & Spend/generic[1]:/generic[0]:/generic[0]:/group[0]:/generic[8]"),
     )
     .await?;
     let (coverage, coverage_id, _) = wait_accessible_scoped(

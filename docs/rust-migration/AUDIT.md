@@ -8712,8 +8712,27 @@ including retained-error, navigation and app teardown checks. Projection
 tests check the exact currency totals. The daily inspector branch also
 changes the Spend page and smoke fixture and needs separate reconciliation.
 Release metadata now identifies BUILD125. CI is pending.
+### E230 — 2026-12-24: show calendar dates for older update timestamps
 
-### E230 — 2026-12-25: daily Spend inspector reconciled with currency isolation
+Local candidate on `fix/updated-calendar-date`, based on `201fab6`. Upstream
+v0.88.3 adds a calendar date to update timestamps after 24 hours
+([upstream change](https://github.com/steipete/CodexBar/pull/5831)).
+The GTK dashboard and panel share the updated core formatter. It uses the
+existing UTC convention and adds the year when the timestamp and current
+date fall in different years. Recent timestamps retain relative ages.
+
+All 93 locked core tests passed, including the 24-hour boundary and
+cross-year regression. Core formatting and diff checks passed. The GTK
+display, CI, and release version are pending.
+
+The locked GTK suite subsequently passed with 43 tests and 7 ignored. The
+ignored display-dependent checks and negative SVG loader test were not run.
+
+BUILD126 is reserved for this PR. CI is pending.
+
+Reconciled after PR #126 merged at `3e347f0`. Formatting and diff checks passed. CI pending on the updated branch.
+
+### E231 — 2026-12-25: daily Spend inspector reconciled with currency isolation
 
 - **Owner/base/source:** local branch `t3/daily-spend-inspector-pr126`, based
   on published PR #126 head `9719e4598937e86a5b458f6fa1e40317e1fa6e25`.
@@ -8754,3 +8773,5 @@ merge, built the native GTK app, and ran the full Spend/Sessions smoke
 under private Xvfb and D-Bus in both `mixed` and `daily` fixture modes.
 Both runs passed. BUILD129 adds the daily fixture run to CI. Published CI
 results are pending.
+
+Reconciled onto `main` at `3a69f7c` after PR #128 merged; renumbered to E231 to avoid collision with the merged E230 timestamp entry. CI run `51734084394` on prior head `322548a` failed the private-Weston page-state step after the new inspector shifted the Spend content children: the expected `1.2K tokens` label was at `/generic[8]` while the test context still required `/generic[7]`. Updated the page-state context to `/generic[8]`. Local checks passed: formatting, strict all-target Clippy, `bash -n`, workflow YAML parsing, and `git diff --check`; locked tests passed for core (94), backend (100 unit plus 4 integration), GTK (44 passed, 4 display-gated ignored; main 1 passed, 1 ignored; linkage 1 passed; asset and SVG tests ignored), and UI tool tests (3 library plus 31 binary). No new host GUI or private Xvfb smoke is claimed for the reconciled head; exact-head CI pending.

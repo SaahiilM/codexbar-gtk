@@ -174,15 +174,18 @@ pub fn format_tokens(value: Option<i128>) -> String {
 }
 
 pub fn format_updated(target: Option<DateTime<Utc>>, now: DateTime<Utc>) -> Option<String> {
-    let seconds = (now - target?).num_seconds();
+    let target = target?;
+    let seconds = (now - target).num_seconds();
     Some(if seconds < 60 {
         "just now".into()
     } else if seconds < 3_600 {
         format!("{}m ago", seconds / 60)
     } else if seconds < 86_400 {
         format!("{}h ago", seconds / 3_600)
+    } else if target.year() == now.year() {
+        target.format("%b %d %H:%M").to_string()
     } else {
-        format!("{}d ago", seconds / 86_400)
+        target.format("%b %d %Y %H:%M").to_string()
     })
 }
 
@@ -400,6 +403,23 @@ mod tests {
         let credits = format_reset_credits(&expirations, "countdown", now()).unwrap();
         assert_eq!(credits.0, "6 available");
         assert_eq!(credits.1, "1h 0m · 1h 0m · 1h 0m · 1h 0m · +2");
+    }
+
+    #[test]
+    fn updates_at_least_a_day_old_show_the_date_and_time() {
+        let current = Utc.with_ymd_and_hms(2025, 1, 3, 12, 0, 0).unwrap();
+        assert_eq!(
+            format_updated(Some(current - Duration::seconds(86_399)), current).as_deref(),
+            Some("23h ago")
+        );
+        assert_eq!(
+            format_updated(Some(current - Duration::days(1)), current).as_deref(),
+            Some("Jan 02 12:00")
+        );
+        assert_eq!(
+            format_updated(Some(current - Duration::days(3)), current).as_deref(),
+            Some("Dec 31 2024 12:00")
+        );
     }
 
     #[test]

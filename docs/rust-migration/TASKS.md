@@ -16,11 +16,11 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD125 keeps Spend totals separate by report currency; the daily inspector is being reconciled on PR #126. UG and C01–CG remain open. |
-| Last observed merge | PR #125 at `201fab6`; all three CI jobs passed on `5fe9384`. |
-| Active implementation | E230 on `t3/daily-spend-inspector-pr126`, based on PR #126 head `9719e45`; local reconciliation only. Root owns release metadata and publication. |
+| Current phase | BUILD129 adds the daily Spend inspector. UG and C01–CG remain open. |
+| Last observed merge | PR #126 at `3e347f0`; all three CI jobs passed on `9719e45`. |
+| Active implementation | BUILD129/E230 on `t3/daily-spend-inspector-pr126`, based on merged PR #126. |
 | Local runtime | Existing E226/E227 private-session evidence remains as recorded. This slice keeps separate mixed-currency and single-currency smoke fixtures; exact results are recorded in AUDIT E230. No host GUI/session or KDE parity claim. |
-| Next | Root reviews E230, assigns release metadata, and decides on publication. PR #126 remains open; its three checks passed at the final observation. |
+| Next | Verify BUILD129 CI in mixed-currency and daily fixture modes. |
 
 ### E230 — daily Spend selection reconciled with mixed-currency reporting
 

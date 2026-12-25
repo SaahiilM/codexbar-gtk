@@ -157,6 +157,8 @@ jobs:
             --artifact-dir "$RUNNER_TEMP/native-wayland-update-check-evidence"
       - name: Exercise native Spend and Sessions with synthetic data
         run: ./scripts/smoke-native-usage-pages.sh
+      - name: Exercise the daily Spend inspector with synthetic data
+        run: NATIVE_USAGE_SPEND_FIXTURE=daily ./scripts/smoke-native-usage-pages.sh
       - name: Exercise native Settings interactions with synthetic data
         timeout-minutes: 15
         run: ./scripts/smoke-native-settings.sh

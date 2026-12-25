@@ -8748,3 +8748,9 @@ Release metadata now identifies BUILD125. CI is pending.
 - **Next:** root reviews this local branch, assigns release metadata, and
   decides whether to publish. This does not establish full v0.84.0 support,
   account/hour drilldown, macOS parity, or UG acceptance.
+
+After PR #126 merged at `3e347f0`, root rebased the inspector onto that
+merge, built the native GTK app, and ran the full Spend/Sessions smoke
+under private Xvfb and D-Bus in both `mixed` and `daily` fixture modes.
+Both runs passed. BUILD129 adds the daily fixture run to CI. Published CI
+results are pending.

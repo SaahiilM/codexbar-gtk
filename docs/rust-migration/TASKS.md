@@ -16,11 +16,11 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD124 macOS feature parity: distinguish retained quota readings after refresh failure. UG and C01–CG remain open. |
-| Last observed merge | PR #125 at `201fab6` with three successful CI jobs on `5fe9384`. |
-| Active implementation | BUILD128. Add seven CodexBar v0.88.3 providers and their icons to the GTK catalog. |
-| Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Review BUILD128 and verify CI. Reconcile build metadata with earlier PRs before merge. |
+| Current phase | BUILD128 adds seven CodexBar v0.88.3 providers and their icons to the GTK catalog. UG and C01–CG remain open. |
+| Last observed merge | PR #128 at `3a69f7c`; earlier PR #126 merged at `3e347f0` after all three checks passed on `9719e45`. |
+| Active implementation | BUILD128 on `t3/catalog-parity-120`, reconciled with merged `main`. |
+| Local runtime | E226 private-Weston evidence remains as recorded. The artwork integration test passed under private Xvfb and D-Bus with a temporary HOME, decoding the new assets and resolving all seven provider marks as GTK images outside the repository directory. No host GUI/session or KDE parity claim. |
+| Next | Verify BUILD128 CI, then reconcile the Antigravity source and daily Spend inspector PRs in build order. |
 
 ### BUILD122/E226 — retire Python UI automation
 

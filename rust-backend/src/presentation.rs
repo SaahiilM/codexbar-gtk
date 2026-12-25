@@ -4,12 +4,12 @@
 //! central facade can call these projections with its shared currency service
 //! and immutable controller snapshot; the frontend only renders the DTOs.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use codexbar_core::{
     activity::{daily_series, token_heatmap, DailyCostEntry, DailyTokenEntry, TokenHeatmap},
     currency::CurrencyCatalog,
-    domain::{AgentSession, ProviderUsage, RateWindow, SpendProvider},
+    domain::{AgentSession, ProviderUsage, RateWindow, SpendCurrencyTotal, SpendProvider},
     formatting::compact_window_label,
     ordering::AutomaticQuotaSelection,
 };
@@ -30,6 +30,15 @@ pub struct SpendAmount {
     pub display_amount: Option<f64>,
     pub known: bool,
     pub partial: bool,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub struct SpendCurrencyAmounts {
+    pub currency: String,
+    pub display_currency: String,
+    pub total: SpendAmount,
+    pub session: SpendAmount,
+    pub last30: SpendAmount,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -65,6 +74,8 @@ pub struct SpendCoverage {
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct SpendEntryRow {
     pub name: String,
+    pub currency: String,
+    pub display_currency: String,
     pub source_cost: Option<f64>,
     pub display_cost: Option<f64>,
     pub cost_known: bool,
@@ -75,6 +86,8 @@ pub struct SpendEntryRow {
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct SpendProviderRow {
     pub provider: String,
+    pub currency: String,
+    pub display_currency: String,
     pub source_cost: Option<f64>,
     pub display_cost: Option<f64>,
     pub cost_known: bool,
@@ -94,6 +107,7 @@ pub struct SpendViewModel {
     pub selected_range: String,
     pub source_currency: Option<String>,
     pub display_currency: Option<String>,
+    pub currency_totals: Vec<SpendCurrencyAmounts>,
     pub total: SpendAmount,
     pub session: SpendAmount,
     pub tokens: SpendCount,
@@ -106,6 +120,9 @@ pub struct SpendViewModel {
     pub history_label: Option<String>,
     pub history_coverage_established: bool,
     pub daily_chart: Vec<SpendDailyPoint>,
+    /// The daily chart is withheld when reports use currencies that cannot be
+    /// combined without an explicit conversion.
+    pub daily_chart_currency_mixed: bool,
     /// Full unfiltered daily data for the GTK heatmap.
     pub heatmap_daily: Vec<Value>,
     /// Typed option-aware projection; cost history coverage is not token coverage.
@@ -155,6 +172,7 @@ impl Default for SpendViewModel {
             selected_range: "30 days".to_owned(),
             source_currency: None,
             display_currency: None,
+            currency_totals: Vec::new(),
             total: unknown.clone(),
             session: unknown.clone(),
             tokens: SpendCount {
@@ -184,6 +202,7 @@ impl Default for SpendViewModel {
             history_label: None,
             history_coverage_established: false,
             daily_chart: Vec::new(),
+            daily_chart_currency_mixed: false,
             heatmap_daily: Vec::new(),
             token_heatmap: project_token_heatmap(&[], chrono::Local::now().date_naive()),
             providers: Vec::new(),
@@ -220,25 +239,45 @@ pub fn spend_view_model(
         return model;
     };
 
-    let source_currency = nonempty_upper(&spend.currency).unwrap_or_else(|| "USD".to_owned());
-    let display_currency = display_currency(
-        &currencies.catalog(),
-        &request.preferred_currency,
-        &source_currency,
-    );
+    let mixed_currency = spend.currency_totals.len() > 1;
+    let fallback_currency = nonempty_upper(&spend.currency).unwrap_or_else(|| "USD".to_owned());
+    let source_currency = if mixed_currency {
+        None
+    } else {
+        Some(
+            spend
+                .currency_totals
+                .first()
+                .map(|total| total.currency.clone())
+                .unwrap_or_else(|| fallback_currency.clone()),
+        )
+    };
+    let catalog = currencies.catalog();
+    let display_currency = source_currency
+        .as_ref()
+        .map(|source| display_currency(&catalog, &request.preferred_currency, source));
     let convert = |amount: Option<f64>| -> Option<f64> {
-        let amount = amount?;
-        if display_currency == source_currency {
-            return Some(amount);
-        }
-        currencies
-            .convert(amount, &source_currency, &display_currency)
-            .filter(|value| value.is_finite())
+        let source = source_currency.as_deref()?;
+        let display = display_currency.as_deref()?;
+        convert_cost(&catalog, source, display, amount)
     };
 
-    let total_source = spend.cost_known.then_some(spend.total_cost);
-    let session_source = spend.session_cost_known.then_some(spend.session_cost);
-    let last30_source = spend.last30_cost_known.then_some(spend.last30_cost);
+    let currency_totals = spend
+        .currency_totals
+        .iter()
+        .map(|total| {
+            currency_amounts(
+                total,
+                &catalog,
+                &request.preferred_currency,
+                cost_error.is_some(),
+            )
+        })
+        .collect::<Vec<_>>();
+    let total_source = (!mixed_currency && spend.cost_known).then_some(spend.total_cost);
+    let session_source =
+        (!mixed_currency && spend.session_cost_known).then_some(spend.session_cost);
+    let last30_source = (!mixed_currency && spend.last30_cost_known).then_some(spend.last30_cost);
     let priced = *spend.coverage.get("priced").unwrap_or(&0);
     let unpriced = *spend.coverage.get("unpriced").unwrap_or(&0);
     let days = match range {
@@ -260,53 +299,43 @@ pub fn spend_view_model(
             })
         })
         .collect::<Vec<_>>();
-    let daily_chart = daily_series(&daily_entries, days, spend.history_coverage_established)
-        .into_iter()
-        .map(|point| SpendDailyPoint {
-            date: point.date.to_string(),
-            source_amount: point.cost,
-            display_amount: convert(point.cost),
-        })
-        .collect();
+    let daily_chart = if mixed_currency {
+        Vec::new()
+    } else {
+        daily_series(&daily_entries, days, spend.history_coverage_established)
+            .into_iter()
+            .map(|point| SpendDailyPoint {
+                date: point.date.to_string(),
+                source_amount: point.cost,
+                display_amount: convert(point.cost),
+            })
+            .collect()
+    };
     let token_heatmap = project_token_heatmap(&spend.daily, chrono::Local::now().date_naive());
     let providers = spend
         .providers
         .iter()
-        .map(|entry| provider_row(entry, &convert))
+        .map(|entry| provider_row(entry, &catalog, &request.preferred_currency))
         .collect();
     let projects = spend
         .projects
         .iter()
         .take(12)
         .map(|entry| {
-            let source_cost = entry
-                .get("totalCost")
-                .filter(|value| !value.is_null())
-                .and_then(json_number);
-            let token_value = entry
-                .get("totalTokens")
-                .and_then(py_float)
-                .map(|value| value as i64);
-            SpendEntryRow {
-                name: value_name(
-                    entry
-                        .get("name")
-                        .filter(|value| value_truthy(value))
-                        .or_else(|| entry.get("path")),
-                ),
-                source_cost,
-                display_cost: convert(source_cost),
-                cost_known: source_cost.is_some(),
-                cost_partial: false,
-                tokens: SpendCount {
-                    value: token_value,
-                    known: token_value.is_some(),
-                    partial: false,
-                },
-            }
+            entry_row(
+                entry,
+                &catalog,
+                &request.preferred_currency,
+                &fallback_currency,
+            )
         })
         .collect();
-    let models = model_rows(&spend.models, &convert);
+    let models = model_rows(
+        &spend.models,
+        &catalog,
+        &request.preferred_currency,
+        &fallback_currency,
+    );
     let partial_total = spend.cost_partial || cost_error.is_some();
     let notice = notice_code(spend.error.as_deref(), refresh_error.as_ref(), cost_error);
 
@@ -317,8 +346,9 @@ pub fn spend_view_model(
         spend_present: true,
         empty: spend.daily.is_empty() && spend.projects.is_empty(),
         selected_range: range.to_owned(),
-        source_currency: Some(source_currency.clone()),
-        display_currency: Some(display_currency.clone()),
+        source_currency: source_currency.clone(),
+        display_currency: display_currency.clone(),
+        currency_totals,
         total: SpendAmount {
             source_amount: total_source,
             display_amount: convert(total_source),
@@ -363,6 +393,7 @@ pub fn spend_view_model(
         history_label: clean_option(&spend.history_label),
         history_coverage_established: spend.history_coverage_established,
         daily_chart,
+        daily_chart_currency_mixed: mixed_currency,
         heatmap_daily: spend.daily.clone(),
         token_heatmap,
         providers,
@@ -434,6 +465,58 @@ fn display_currency(catalog: &CurrencyCatalog, preferred: &str, source: &str) ->
     preferred
 }
 
+fn convert_cost(
+    catalog: &CurrencyCatalog,
+    source: &str,
+    display: &str,
+    amount: Option<f64>,
+) -> Option<f64> {
+    let amount = amount?;
+    if display == source {
+        return Some(amount);
+    }
+    catalog
+        .convert(amount, source, display)
+        .filter(|value| value.is_finite())
+}
+
+fn currency_amounts(
+    total: &SpendCurrencyTotal,
+    catalog: &CurrencyCatalog,
+    preferred: &str,
+    cost_error: bool,
+) -> SpendCurrencyAmounts {
+    let currency = nonempty_upper(&total.currency).unwrap_or_else(|| "USD".to_owned());
+    let display_currency = display_currency(catalog, preferred, &currency);
+    let amount = |value: f64, known: bool, partial: bool| {
+        let source_amount = known.then_some(value);
+        SpendAmount {
+            source_amount,
+            display_amount: convert_cost(catalog, &currency, &display_currency, source_amount),
+            known,
+            partial: partial || cost_error,
+        }
+    };
+    let total_amount = amount(total.total_cost, total.cost_known, total.cost_partial);
+    let session_amount = amount(
+        total.session_cost,
+        total.session_cost_known,
+        total.session_cost_partial,
+    );
+    let last30_amount = amount(
+        total.last30_cost,
+        total.last30_cost_known,
+        total.last30_cost_partial,
+    );
+    SpendCurrencyAmounts {
+        currency,
+        display_currency,
+        total: total_amount,
+        session: session_amount,
+        last30: last30_amount,
+    }
+}
+
 fn json_number(value: &Value) -> Option<f64> {
     py_float(value).filter(|value| value.is_finite())
 }
@@ -468,8 +551,11 @@ fn value_name(value: Option<&Value>) -> String {
 
 fn provider_row(
     entry: &SpendProvider,
-    convert: &impl Fn(Option<f64>) -> Option<f64>,
+    catalog: &CurrencyCatalog,
+    preferred: &str,
 ) -> SpendProviderRow {
+    let currency = nonempty_upper(&entry.currency).unwrap_or_else(|| "USD".to_owned());
+    let display_currency = display_currency(catalog, preferred, &currency);
     let partial = entry
         .daily
         .iter()
@@ -477,8 +563,10 @@ fn provider_row(
     let source_cost = entry.cost_known.then_some(entry.cost);
     SpendProviderRow {
         provider: codexbar_core::providers::display_name(&entry.provider),
+        currency: currency.clone(),
+        display_currency: display_currency.clone(),
         source_cost,
-        display_cost: convert(source_cost),
+        display_cost: convert_cost(catalog, &currency, &display_currency, source_cost),
         cost_known: entry.cost_known,
         cost_partial: partial,
         tokens: SpendCount {
@@ -489,13 +577,57 @@ fn provider_row(
     }
 }
 
+fn entry_row(
+    entry: &Value,
+    catalog: &CurrencyCatalog,
+    preferred: &str,
+    fallback_currency: &str,
+) -> SpendEntryRow {
+    let currency = entry
+        .get("currencyCode")
+        .and_then(Value::as_str)
+        .and_then(nonempty_upper)
+        .unwrap_or_else(|| fallback_currency.to_owned());
+    let display_currency = display_currency(catalog, preferred, &currency);
+    let source_cost = entry
+        .get("totalCost")
+        .filter(|value| !value.is_null())
+        .and_then(json_number);
+    let token_value = entry
+        .get("totalTokens")
+        .and_then(py_float)
+        .map(|value| value as i64);
+    SpendEntryRow {
+        name: value_name(
+            entry
+                .get("name")
+                .filter(|value| value_truthy(value))
+                .or_else(|| entry.get("path")),
+        ),
+        currency: currency.clone(),
+        display_currency: display_currency.clone(),
+        source_cost,
+        display_cost: convert_cost(catalog, &currency, &display_currency, source_cost),
+        cost_known: source_cost.is_some(),
+        cost_partial: false,
+        tokens: SpendCount {
+            value: token_value,
+            known: token_value.is_some(),
+            partial: false,
+        },
+    }
+}
+
 fn model_rows(
     entries: &[Value],
-    convert: &impl Fn(Option<f64>) -> Option<f64>,
+    catalog: &CurrencyCatalog,
+    preferred: &str,
+    fallback_currency: &str,
 ) -> Vec<SpendEntryRow> {
     #[derive(Default)]
     struct Aggregate {
         name: String,
+        currency: String,
         cost: f64,
         known: bool,
         partial: bool,
@@ -503,8 +635,10 @@ fn model_rows(
         tokens_known: bool,
         tokens_partial: bool,
     }
-    let mut groups = BTreeMap::<String, Aggregate>::new();
-    let mut order = Vec::<String>::new();
+    let mut groups = BTreeMap::<(String, String), Aggregate>::new();
+    let mut currencies_by_name = BTreeMap::<String, BTreeSet<String>>::new();
+    let mut all_currencies = BTreeSet::new();
+    let mut order = Vec::<(String, String)>::new();
     for entry in entries {
         let name = value_name(
             entry
@@ -512,11 +646,23 @@ fn model_rows(
                 .filter(|value| value_truthy(value))
                 .or_else(|| entry.get("name")),
         );
-        if !groups.contains_key(&name) {
-            order.push(name.clone());
+        let currency = entry
+            .get("currencyCode")
+            .and_then(Value::as_str)
+            .and_then(nonempty_upper)
+            .unwrap_or_else(|| fallback_currency.to_owned());
+        all_currencies.insert(currency.clone());
+        currencies_by_name
+            .entry(name.clone())
+            .or_default()
+            .insert(currency.clone());
+        let key = (currency.clone(), name.clone());
+        if !groups.contains_key(&key) {
+            order.push(key.clone());
         }
-        let aggregate = groups.entry(name.clone()).or_insert_with(|| Aggregate {
+        let aggregate = groups.entry(key).or_insert_with(|| Aggregate {
             name,
+            currency,
             ..Aggregate::default()
         });
         match model_cost(entry) {
@@ -536,23 +682,39 @@ fn model_rows(
     }
     let mut rows = order
         .into_iter()
-        .filter_map(|name| groups.remove(&name))
+        .filter_map(|key| groups.remove(&key))
         .collect::<Vec<_>>();
-    // Stable sorting retains source model order when costs tie.
+    // Keep incomparable currencies together, sorting cost only within each.
+    let mixed_currency = all_currencies.len() > 1;
     rows.sort_by(|left, right| {
-        right
-            .cost
-            .partial_cmp(&left.cost)
-            .unwrap_or(std::cmp::Ordering::Equal)
+        let currency_order = if mixed_currency {
+            left.currency.cmp(&right.currency)
+        } else {
+            std::cmp::Ordering::Equal
+        };
+        currency_order.then_with(|| {
+            right
+                .cost
+                .partial_cmp(&left.cost)
+                .unwrap_or(std::cmp::Ordering::Equal)
+        })
     });
     rows.into_iter()
         .take(12)
         .map(|row| {
             let source_cost = row.known.then_some(row.cost);
+            let display_currency = display_currency(catalog, preferred, &row.currency);
+            let label = currencies_by_name
+                .get(&row.name)
+                .filter(|currencies| currencies.len() > 1)
+                .map(|_| format!("{} · {}", row.name, row.currency))
+                .unwrap_or_else(|| row.name.clone());
             SpendEntryRow {
-                name: row.name,
+                name: label,
+                currency: row.currency.clone(),
+                display_currency: display_currency.clone(),
                 source_cost,
-                display_cost: convert(source_cost),
+                display_cost: convert_cost(catalog, &row.currency, &display_currency, source_cost),
                 cost_known: row.known,
                 cost_partial: row.partial,
                 tokens: SpendCount {
@@ -929,6 +1091,7 @@ mod tests {
             cost_known: true,
             cost_partial: false,
             currency: "USD".into(),
+            currency_totals: vec![],
             total_tokens: 900,
             total_tokens_known: true,
             total_tokens_partial: false,
@@ -967,6 +1130,7 @@ mod tests {
             error: None,
             providers: vec![SpendProvider {
                 provider: "fixture".into(),
+                currency: "USD".into(),
                 cost: 12.0,
                 tokens: 900,
                 tokens_known: true,
@@ -1167,6 +1331,62 @@ mod tests {
         assert_eq!((view.coverage.priced, view.coverage.unpriced), (3, 1));
         assert_eq!(view.coverage.provenance.as_deref(), Some("history_scan"));
         assert_eq!(view.cost_error, Some(error()));
+    }
+
+    #[test]
+    fn mixed_currency_spend_keeps_headlines_rows_and_models_separate() {
+        let spend = codexbar_core::domain::spend_from_payloads(&json!([
+            {
+                "provider": "usd",
+                "currencyCode": "USD",
+                "totalCost": 10.0,
+                "sessionCostUSD": 2.0,
+                "last30DaysCostUSD": 20.0,
+                "daily": [{"date":"2026-10-01", "totalCost":10.0}],
+                "models": [{"modelName":"shared", "cost":10.0}]
+            },
+            {
+                "provider": "eur",
+                "currencyCode": "EUR",
+                "totalCost": 5.0,
+                "sessionCostUSD": 1.0,
+                "last30DaysCostUSD": 9.0,
+                "daily": [{"date":"2026-10-01", "totalCost":5.0}],
+                "models": [{"modelName":"shared", "cost":5.0}]
+            }
+        ]))
+        .unwrap();
+        let view = spend_view_model(
+            &spend_state(Some(spend)),
+            &request("30 days", "auto"),
+            &currencies(),
+        );
+
+        assert!(!view.total.known);
+        assert!(!view.session.known);
+        assert!(!view.last30.known);
+        assert_eq!(view.currency_totals.len(), 2);
+        assert_eq!(view.currency_totals[0].currency, "EUR");
+        assert_eq!(view.currency_totals[0].total.source_amount, Some(5.0));
+        assert_eq!(view.currency_totals[0].session.source_amount, Some(1.0));
+        assert_eq!(view.currency_totals[1].currency, "USD");
+        assert_eq!(view.currency_totals[1].total.source_amount, Some(10.0));
+        assert_eq!(view.currency_totals[1].session.source_amount, Some(2.0));
+
+        assert!(view.daily_chart_currency_mixed);
+        assert!(view.daily_chart.is_empty());
+        assert_eq!(view.providers.len(), 2);
+        assert!(view.providers.iter().any(|row| row.currency == "USD"));
+        assert!(view.providers.iter().any(|row| row.currency == "EUR"));
+        assert_eq!(view.models.len(), 2);
+        assert!(view.models.iter().any(|row| row.name == "shared · EUR"));
+        assert!(view.models.iter().any(|row| row.name == "shared · USD"));
+        let usd_model = view
+            .models
+            .iter()
+            .find(|row| row.currency == "USD")
+            .unwrap();
+        assert_eq!(usd_model.source_cost, Some(10.0));
     }
 
     #[test]

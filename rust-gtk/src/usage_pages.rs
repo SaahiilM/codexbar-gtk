@@ -10,7 +10,8 @@ use chrono::Datelike;
 use codexbar_backend::{
     controller::{ControllerError, ControllerErrorKind},
     presentation::{
-        SessionsViewModel, SpendAmount, SpendCount, SpendEntryRow, SpendProviderRow, SpendViewModel,
+        SessionsViewModel, SpendAmount, SpendCount, SpendCurrencyAmounts, SpendEntryRow,
+        SpendProviderRow, SpendViewModel,
     },
 };
 use codexbar_core::{
@@ -36,6 +37,7 @@ pub struct SpendView {
     empty: gtk::Label,
     metrics: [gtk::Label; 4],
     metric_details: [gtk::Label; 4],
+    chart_title: gtk::Label,
     range_buttons: [gtk::ToggleButton; 4],
     suppress_range_action: Rc<Cell<bool>>,
     heatmap: HeatmapView,
@@ -200,6 +202,7 @@ impl SpendView {
             metric_details: metric_details
                 .try_into()
                 .expect("four spend metric details"),
+            chart_title,
             range_buttons: range_buttons.try_into().expect("four spend range filters"),
             suppress_range_action,
             heatmap,
@@ -268,8 +271,16 @@ impl SpendView {
             .as_deref()
             .or(model.source_currency.as_deref())
             .unwrap_or("USD");
-        let total = amount_text(&model.total, currency);
-        let session = amount_text(&model.session, currency);
+        let total = if model.currency_totals.len() > 1 {
+            currency_amount_text(&model.currency_totals, |amounts| &amounts.total)
+        } else {
+            amount_text(&model.total, currency)
+        };
+        let session = if model.currency_totals.len() > 1 {
+            currency_amount_text(&model.currency_totals, |amounts| &amounts.session)
+        } else {
+            amount_text(&model.session, currency)
+        };
         let token_count = count_text(&model.tokens);
         let coverage = if model.coverage.has_counts {
             format!(
@@ -302,22 +313,16 @@ impl SpendView {
         }
 
         self.heatmap.render(&model.token_heatmap);
+        self.chart_title
+            .set_text(if model.daily_chart_currency_mixed {
+                "Daily cost unavailable for mixed currencies"
+            } else {
+                "Daily cost"
+            });
         self.chart.set_points(&model.daily_chart, currency);
-        replace_rows(
-            &self.providers,
-            model
-                .providers
-                .iter()
-                .map(|row| provider_row(row, currency)),
-        );
-        replace_rows(
-            &self.projects,
-            model.projects.iter().map(|row| entry_row(row, currency)),
-        );
-        replace_rows(
-            &self.models,
-            model.models.iter().map(|row| entry_row(row, currency)),
-        );
+        replace_rows(&self.providers, model.providers.iter().map(provider_row));
+        replace_rows(&self.projects, model.projects.iter().map(entry_row));
+        replace_rows(&self.models, model.models.iter().map(entry_row));
     }
 
     pub fn show_backend_start_error(&self) {
@@ -963,18 +968,28 @@ fn section(title: &str) -> gtk::Box {
     section
 }
 
-fn provider_row(row: &SpendProviderRow, currency: &str) -> gtk::Widget {
+fn provider_row(row: &SpendProviderRow) -> gtk::Widget {
     data_row(
         &row.provider,
-        amount_text_from_parts(row.display_cost, row.cost_known, row.cost_partial, currency),
+        amount_text_from_parts(
+            row.display_cost,
+            row.cost_known,
+            row.cost_partial,
+            &row.display_currency,
+        ),
         count_text(&row.tokens),
     )
 }
 
-fn entry_row(row: &SpendEntryRow, currency: &str) -> gtk::Widget {
+fn entry_row(row: &SpendEntryRow) -> gtk::Widget {
     data_row(
         &row.name,
-        amount_text_from_parts(row.display_cost, row.cost_known, row.cost_partial, currency),
+        amount_text_from_parts(
+            row.display_cost,
+            row.cost_known,
+            row.cost_partial,
+            &row.display_currency,
+        ),
         count_text(&row.tokens),
     )
 }
@@ -1110,6 +1125,28 @@ fn amount_text(amount: &SpendAmount, currency: &str) -> String {
         amount.partial,
         currency,
     )
+}
+
+fn currency_amount_text(
+    totals: &[SpendCurrencyAmounts],
+    select: impl Fn(&codexbar_backend::presentation::SpendCurrencyAmounts) -> &SpendAmount,
+) -> String {
+    totals
+        .iter()
+        .map(|total| {
+            let source = if total.currency == total.display_currency {
+                total.currency.clone()
+            } else {
+                format!("{} → {}", total.currency, total.display_currency)
+            };
+            format!(
+                "{} {}",
+                source,
+                amount_text(select(total), &total.display_currency)
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(" · ")
 }
 
 fn amount_text_from_parts(
@@ -1254,6 +1291,61 @@ mod tests {
             ),
             "Week of 24 Oct 2026 · 1.2K tokens · partial"
         );
+    }
+
+    #[test]
+    fn mixed_currency_headlines_keep_known_zero_and_currency_labels() {
+        let totals = [
+            SpendCurrencyAmounts {
+                currency: "EUR".into(),
+                display_currency: "EUR".into(),
+                total: SpendAmount {
+                    source_amount: Some(0.0),
+                    display_amount: Some(0.0),
+                    known: true,
+                    partial: false,
+                },
+                session: SpendAmount {
+                    source_amount: None,
+                    display_amount: None,
+                    known: false,
+                    partial: false,
+                },
+                last30: SpendAmount {
+                    source_amount: None,
+                    display_amount: None,
+                    known: false,
+                    partial: false,
+                },
+            },
+            SpendCurrencyAmounts {
+                currency: "USD".into(),
+                display_currency: "USD".into(),
+                total: SpendAmount {
+                    source_amount: Some(10.0),
+                    display_amount: Some(10.0),
+                    known: true,
+                    partial: false,
+                },
+                session: SpendAmount {
+                    source_amount: None,
+                    display_amount: None,
+                    known: false,
+                    partial: false,
+                },
+                last30: SpendAmount {
+                    source_amount: None,
+                    display_amount: None,
+                    known: false,
+                    partial: false,
+                },
+            },
+        ];
+        let text = currency_amount_text(&totals, |amounts| &amounts.total);
+        assert!(text.starts_with("EUR "));
+        assert!(text.contains("USD "));
+        assert!(text.contains(" · "));
+        assert!(!text.contains("Unknown"));
     }
 
     #[test]

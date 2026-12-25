@@ -8696,6 +8696,42 @@ formatting and diff checks passed. The GTK rendered-meter regression passed
 under private Xvfb and D-Bus with synthetic data. Added that test to CI.
 No full desktop smoke or migration-gate acceptance is claimed.
 
+### v0.88.3 mixed-currency Spend candidate
+
+Upstream cost reports carry an optional report-level currency code. The
+parser now keeps monetary totals and same-named model rows separate by
+report currency. The dashboard and Spend page show per-currency amounts.
+The monetary day chart requires one report currency. Token counts and
+known-zero, unavailable, and partial cost semantics are covered by tests.
+
+The worker passed 93 core, 104 backend and 45 GTK tests, with seven GTK
+ignores. Formatting, strict Clippy, shell syntax and diff checks passed.
+Root rebuilt the native app and ran the Spend/Sessions smoke with synthetic
+USD and EUR CLI payloads under private Xvfb and D-Bus. The smoke passed,
+including retained-error, navigation and app teardown checks. Projection
+tests check the exact currency totals. The daily inspector branch also
+changes the Spend page and smoke fixture and needs separate reconciliation.
+Release metadata now identifies BUILD125. CI is pending.
+### E230 — 2026-12-24: show calendar dates for older update timestamps
+
+Local candidate on `fix/updated-calendar-date`, based on `201fab6`. Upstream
+v0.88.3 adds a calendar date to update timestamps after 24 hours
+([upstream change](https://github.com/steipete/CodexBar/pull/5831)).
+The GTK dashboard and panel share the updated core formatter. It uses the
+existing UTC convention and adds the year when the timestamp and current
+date fall in different years. Recent timestamps retain relative ages.
+
+All 93 locked core tests passed, including the 24-hour boundary and
+cross-year regression. Core formatting and diff checks passed. The GTK
+display, CI, and release version are pending.
+
+The locked GTK suite subsequently passed with 43 tests and 7 ignored. The
+ignored display-dependent checks and negative SVG loader test were not run.
+
+BUILD126 is reserved for this PR. CI is pending.
+
+Reconciled after PR #126 merged at `3e347f0`. Formatting and diff checks passed. CI pending on the updated branch.
+
 ### Provider catalog update for upstream v0.88.3
 
 Local candidate from `201fab6`. Adds seven provider IDs, three provider ID
@@ -8711,3 +8747,5 @@ the new assets and resolving all seven provider marks as GTK images outside
 the repository directory. No real provider calls or CI result.
 
 BUILD128 is reserved for this PR. CI is pending.
+
+Reconciled onto `main` at `3a69f7c` after PRs #126 and #128 merged. Formatting, strict all-target Clippy, workflow YAML parsing, and `git diff --check` passed. Locked tests passed: core (96), backend (100 unit plus 4 integration), and GTK (43 passed, 4 display-gated ignored; main 1 passed, 1 ignored; linkage 1 passed; asset and SVG tests ignored). No host GUI smoke or exact-head CI is claimed; CI pending.

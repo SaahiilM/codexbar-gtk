@@ -8711,4 +8711,4 @@ USD and EUR CLI payloads under private Xvfb and D-Bus. The smoke passed,
 including retained-error, navigation and app teardown checks. Projection
 tests check the exact currency totals. The daily inspector branch also
 changes the Spend page and smoke fixture and needs separate reconciliation.
-No release build or CI result is recorded.
+Release metadata now identifies BUILD125. CI is pending.

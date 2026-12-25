@@ -7,7 +7,7 @@ history. A checked box means **verified and merged**, not merely implemented.
 ## Resume here
 
 **Active upstream compatibility slice:** `t3/verify-and-fix-mixed-currency-spend`
-keeps cost totals and Models rows separate by currency. Local candidate.
+keeps cost totals and Models rows separate by currency in BUILD125.
 
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
@@ -16,11 +16,11 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD124 macOS feature parity: distinguish retained quota readings after refresh failure. UG and C01–CG remain open. |
-| Last observed merge | PR #124 at `58943d3`; all three CI jobs passed on `d3d7404`. |
-| Active implementation | BUILD124/E229 stale quota tint. |
+| Current phase | BUILD125 keeps Spend totals separate by report currency. UG and C01–CG remain open. |
+| Last observed merge | PR #125 at `201fab6`; all three CI jobs passed on `5fe9384`. |
+| Active implementation | BUILD125 mixed-currency Spend correction. |
 | Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Verify BUILD124 CI, then reconcile the separate daily Spend inspector change. |
+| Next | Verify BUILD125 CI, then reconcile the pending daily Spend inspector. |
 
 ### BUILD122/E226 — retire Python UI automation
 

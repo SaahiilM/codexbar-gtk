@@ -6,8 +6,9 @@ history. A checked box means **verified and merged**, not merely implemented.
 
 ## Resume here
 
-**Active upstream compatibility slice:** `t3/catalog-parity-120` updates the
-provider catalog to v0.88.3. BUILD128 candidate.
+**Active upstream compatibility slice:** `t3/daily-spend-inspector-pr126` adds
+the daily Spend chart inspector on top of mixed-currency reporting in BUILD129.
+PR #129 merged the provider catalog (BUILD128).
 
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
@@ -16,11 +17,40 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD128 adds seven CodexBar v0.88.3 providers and their icons to the GTK catalog. UG and C01–CG remain open. |
-| Last observed merge | PR #127 at `78b3dcf`; earlier PR #128 at `3a69f7c` and PR #126 at `3e347f0` after all three checks passed on `9719e45`. |
-| Active implementation | BUILD128 on `t3/catalog-parity-120`, reconciled with merged `main`. |
-| Local runtime | E226 private-Weston evidence remains as recorded. The artwork integration test passed under private Xvfb and D-Bus with a temporary HOME, decoding the new assets and resolving all seven provider marks as GTK images outside the repository directory. No host GUI/session or KDE parity claim. |
-| Next | Verify BUILD128 CI, then reconcile the daily Spend inspector PR in build order. |
+| Current phase | BUILD129 adds the daily Spend chart inspector; provider catalog BUILD128 merged as PR #129. UG and C01–CG remain open. |
+| Last observed merge | PR #129 at `64c9eaf`; earlier PR #127 at `78b3dcf`, PR #128 at `3a69f7c` and PR #126 at `3e347f0` after all three checks passed on `9719e45`. |
+| Active implementation | BUILD129/E231 on `t3/daily-spend-inspector-pr126`, reconciled with `main` after PR #129 merged. |
+| Local runtime | Existing E226/E227 private-session evidence remains as recorded. This slice keeps separate mixed-currency and single-currency smoke fixtures; exact results are recorded in AUDIT E231. No host GUI/session or KDE parity claim. |
+| Next | Verify BUILD129 CI on the reconciled head, including mixed-currency and daily fixture modes and page state, then merge PR #130. |
+
+### E231 — daily Spend selection reconciled with mixed-currency reporting
+
+**Owner/base/status:** implementation sub-agent on
+`t3/daily-spend-inspector-pr126`, based on published PR #126 head `9719e45`.
+The work integrates source commit `5dc2afd`; root owns release metadata and
+publication. The branch was reconciled onto `main` at `3a69f7c`, then `78b3dcf`
+after PR #127 merged, and then `64c9eaf` after PR #129 merged; the audit entry
+was renumbered from E230 to E231 to avoid collision with the merged timestamp
+entry.
+
+**Scope:** preserve currency isolation by suppressing the monetary daily chart
+for mixed-currency reports. For single-currency reports, retain the daily chart
+and add click plus Left/Right/Home/End selection with a visible amount
+inspector. Keep a priced subtotal marked partial when a date also has unpriced
+rows; keep unknown-only dates unavailable and coverage-confirmed gaps as known
+zero. The smoke script has distinct `mixed` and `daily` synthetic fixture modes.
+
+**Checks/runtime evidence:** see AUDIT E231 for exact integration checks,
+strict Clippy results, private D-Bus GTK tests, and the Xvfb smoke limitation.
+No real providers or host GUI were used.
+
+**Limits/next:** this daily slice does not add hour/account drilldown or claim
+full upstream v0.84.0 support, macOS parity, or UG acceptance. The page-state
+AT-SPI context was updated from `/generic[7]` to `/generic[8]` to account for
+the added inspector label; CI on prior head `1444569` passed all three checks.
+Local checks on the reconciled head passed: formatting and strict Clippy, core
+96, backend 101 unit plus 4 integration, and GTK 44 library (4 ignored) under
+private D-Bus. Exact-head CI is pending.
 
 ### BUILD122/E226 — retire Python UI automation
 

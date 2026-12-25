@@ -8767,3 +8767,49 @@ the repository directory. No real provider calls or CI result.
 BUILD128 is reserved for this PR. CI is pending.
 
 Reconciled onto `main` at `78b3dcf` after PR #127 merged. Formatting, strict all-target Clippy, workflow YAML parsing, and `git diff --check` passed. Locked tests passed on the combined head: core (96); backend (101 unit plus 4 integration); GTK (43 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored). No host GUI smoke or exact-head CI is claimed; CI pending.
+
+### E231 — 2026-12-25: daily Spend inspector reconciled with currency isolation
+
+- **Owner/base/source:** local branch `t3/daily-spend-inspector-pr126`, based
+  on published PR #126 head `9719e4598937e86a5b458f6fa1e40317e1fa6e25`.
+  Integrates source commit `5dc2afdcd6ebcd4bf5a27ae3ccf282508317f4f9`.
+  PR #126 was initially observed open and mergeable with one check passed and
+  two pending; at final observation it remained open and mergeable with all
+  three checks passed. No push, publication, release metadata change, or new PR
+  is claimed.
+- **Behavior:** mixed-currency reports keep their per-currency totals and rows,
+  and the daily monetary chart stays suppressed. Single-currency reports keep
+  the daily chart and add pointer selection plus Left/Right/Home/End selection
+  with a visible accessible inspector. Daily priced subtotals mixed with
+  unpriced rows stay marked partial; unknown-only dates remain unavailable and
+  coverage-confirmed gaps remain known zero.
+- **Changed paths:** `rust-core/src/activity.rs`,
+  `rust-backend/src/presentation.rs`, `rust-gtk/src/usage_pages.rs`, and
+  `scripts/smoke-native-usage-pages.sh`. The smoke keeps `mixed` as the default
+  fixture and has a separate `daily` fixture for inspector states. The three
+  PNGs from source commit `5dc2afd` are retained; they were not regenerated on
+  this reconciled base.
+- **Checks:** format checks passed for core, backend, and GTK. Locked tests
+  passed: core 93; backend 100 unit plus 4 integration; GTK 44 passed and 4
+  display-gated tests ignored, run inside `dbus-run-session`. Strict all-target
+  Clippy with `-D warnings` passed for core, backend, and GTK. The native GTK
+  binary built. `bash -n` and `git diff --check` passed. The extracted smoke CLI
+  fixture was run for both modes and its JSON assertions passed.
+- **Runtime/UI smoke:** both full smoke invocations were attempted, but the
+  private Xvfb path is unavailable here (`xvfb-run`, `Xvfb`, and `xdotool` are
+  not installed). The host `DISPLAY=:0` was not used. The script retains its
+  isolated private D-Bus config and separate mixed/daily modes. No combined
+  base UI smoke or screenshot verification is claimed.
+- **Next:** root reviews this local branch, assigns release metadata, and
+  decides whether to publish. This does not establish full v0.84.0 support,
+  account/hour drilldown, macOS parity, or UG acceptance.
+
+After PR #126 merged at `3e347f0`, root rebased the inspector onto that
+merge, built the native GTK app, and ran the full Spend/Sessions smoke
+under private Xvfb and D-Bus in both `mixed` and `daily` fixture modes.
+Both runs passed. BUILD129 adds the daily fixture run to CI. Published CI
+results are pending.
+
+Reconciled onto `main` at `78b3dcf` after PR #127 merged. CI run `51734084394` on prior head `322548a` failed the private-Weston page-state step after the new inspector shifted the Spend content children: the expected `1.2K tokens` label was at `/generic[8]` while the test context still required `/generic[7]`. Updated the page-state context to `/generic[8]`. Local checks passed on the combined head: formatting, strict all-target Clippy, `bash -n`, workflow YAML parsing, and `git diff --check`; locked tests passed for core (94), backend (101 unit plus 4 integration), GTK (44 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored), and UI tool tests (3 library plus 31 binary). No new host GUI or private Xvfb smoke is claimed for the reconciled head; exact-head CI pending.
+
+Reconciled onto `main` at `64c9eaf` after PR #129 (provider catalog, BUILD128) merged. CI run on prior head `1444569` passed all three checks, including the private-Weston page-state step with `/generic[8]`. Local checks on the reconciled head passed: formatting and strict all-target Clippy for core/backend/GTK, `git diff --check`, core 96 tests, backend 101 unit plus 4 integration, and GTK 44 library tests (4 display-gated ignored) under private `dbus-run-session`. BUILD129 remains current; exact-head CI pending.

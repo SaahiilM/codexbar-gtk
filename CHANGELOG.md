@@ -1,3 +1,7 @@
+## 0.82.0 (129) — 2026-12-25
+
+Inspect individual days on the Spend chart with the pointer or keyboard. Daily amounts distinguish known zero, unavailable data, and partial totals.
+
 ## 0.82.0 (128) — 2026-12-25
 
 Add seven CodexBar v0.88.3 providers and their icons to the GTK catalog.

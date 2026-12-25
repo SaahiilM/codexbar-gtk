@@ -180,6 +180,7 @@ impl SpendView {
         content.append(&chart_title);
         let chart = DailySpendChart::new();
         content.append(&chart.area);
+        content.append(&chart.inspector);
 
         let providers = section("Providers");
         let projects = section("Projects");
@@ -319,7 +320,11 @@ impl SpendView {
             } else {
                 "Daily cost"
             });
-        self.chart.set_points(&model.daily_chart, currency);
+        self.chart.set_points(
+            &model.daily_chart,
+            currency,
+            model.source_currency.as_deref().unwrap_or(currency),
+        );
         replace_rows(&self.providers, model.providers.iter().map(provider_row));
         replace_rows(&self.projects, model.projects.iter().map(entry_row));
         replace_rows(&self.models, model.models.iter().map(entry_row));
@@ -847,7 +852,16 @@ fn heatmap_mode_hint(mode: HeatmapMode) -> &'static str {
 
 struct DailySpendChart {
     area: gtk::DrawingArea,
-    values: Rc<RefCell<Vec<Option<f64>>>>,
+    inspector: gtk::Label,
+    state: Rc<RefCell<DailySpendChartState>>,
+}
+
+struct DailySpendChartState {
+    points: Vec<codexbar_backend::presentation::SpendDailyPoint>,
+    selected: usize,
+    currency: String,
+    source_currency: String,
+    inspector: gtk::Label,
 }
 
 impl DailySpendChart {
@@ -855,25 +869,43 @@ impl DailySpendChart {
         let area = gtk::DrawingArea::new();
         area.set_content_height(150);
         area.set_hexpand(true);
+        area.set_focusable(true);
+        area.set_tooltip_text(Some(
+            "Click a day, then use Left or Right Arrow to inspect daily spend",
+        ));
         area.update_property(&[
             gtk::accessible::Property::Label("Daily spend chart"),
             gtk::accessible::Property::Description(
-                "Bars show priced daily spend for the selected range. Missing or unpriced days are not shown as zero.",
+                "Daily spend for the selected reporting range. Click a day or focus the chart and use Left and Right Arrow to select a date. The amount inspector distinguishes known zero, unavailable and partial amounts.",
             ),
         ]);
-        let values = Rc::new(RefCell::new(Vec::<Option<f64>>::new()));
-        let draw_values = values.clone();
+        let inspector = text_label("Select a day to inspect its amount", "caption");
+        inspector.add_css_class("dim-label");
+        inspector.set_xalign(0.0);
+        inspector.set_wrap(true);
+        inspector.update_property(&[gtk::accessible::Property::Label(
+            "Selected daily spend amount",
+        )]);
+        let state = Rc::new(RefCell::new(DailySpendChartState {
+            points: Vec::new(),
+            selected: 0,
+            currency: "USD".to_owned(),
+            source_currency: "USD".to_owned(),
+            inspector: inspector.clone(),
+        }));
+        let draw_state = state.clone();
         area.set_draw_func(move |_, context, width, height| {
             if width < 2 || height < 2 {
                 return;
             }
-            let values = draw_values.borrow();
-            if values.is_empty() {
+            let state = draw_state.borrow();
+            if state.points.is_empty() {
                 return;
             }
-            let max_value = values
+            let max_value = state
+                .points
                 .iter()
-                .filter_map(|value| *value)
+                .filter_map(|point| point.display_amount)
                 .filter(|value| value.is_finite() && *value >= 0.0)
                 .fold(0.0_f64, f64::max);
             let left = 4.0;
@@ -881,14 +913,22 @@ impl DailySpendChart {
             let chart_width = f64::from(width) - 8.0;
             let chart_height = f64::from(height) - 20.0;
             let gap = 3.0;
-            let slot = chart_width / values.len() as f64;
+            let slot = chart_width / state.points.len() as f64;
             let bar_width = (slot - gap).clamp(1.0, 18.0);
             context.set_source_rgba(0.35, 0.40, 0.47, 0.18);
             context.rectangle(left, top + chart_height, chart_width, 1.0);
             let _ = context.fill();
-            for (index, value) in values.iter().enumerate() {
+            for (index, point) in state.points.iter().enumerate() {
                 let x = left + index as f64 * slot + (slot - bar_width) / 2.0;
-                if let Some(value) = value.filter(|value| value.is_finite() && *value >= 0.0) {
+                if index == state.selected {
+                    context.set_source_rgba(0.16, 0.57, 0.43, 0.12);
+                    context.rectangle(left + index as f64 * slot, top, slot, chart_height);
+                    let _ = context.fill();
+                }
+                if let Some(value) = point
+                    .display_amount
+                    .filter(|value| value.is_finite() && *value >= 0.0)
+                {
                     let fraction = if max_value > 0.0 {
                         value / max_value
                     } else {
@@ -896,9 +936,25 @@ impl DailySpendChart {
                     };
                     let bar_height =
                         (fraction * (chart_height - 2.0)).max(if value > 0.0 { 2.0 } else { 1.0 });
-                    context.set_source_rgba(0.16, 0.57, 0.43, 0.85);
+                    context.set_source_rgba(
+                        0.16,
+                        0.57,
+                        0.43,
+                        if point.partial { 0.55 } else { 0.85 },
+                    );
                     context.rectangle(x, top + chart_height - bar_height, bar_width, bar_height);
                     let _ = context.fill();
+                    if point.partial {
+                        context.set_source_rgba(0.12, 0.30, 0.25, 0.95);
+                        context.set_line_width(1.0);
+                        context.rectangle(
+                            x,
+                            top + chart_height - bar_height,
+                            bar_width,
+                            bar_height,
+                        );
+                        let _ = context.stroke();
+                    }
                 } else {
                     context.set_source_rgba(0.42, 0.46, 0.51, 0.6);
                     context.set_line_width(1.0);
@@ -908,23 +964,137 @@ impl DailySpendChart {
                 }
             }
         });
-        Self { area, values }
+        let click_state = state.clone();
+        let click_area = area.clone();
+        let click = gtk::GestureClick::new();
+        click.connect_pressed(move |_, _, x, _| {
+            let width = click_area.width();
+            let len = click_state.borrow().points.len();
+            if width > 8 && len > 0 && x >= 4.0 && x < f64::from(width) - 4.0 {
+                let slot = (f64::from(width) - 8.0) / len as f64;
+                let selected = ((x - 4.0) / slot).floor() as usize;
+                select_spend_day(&click_state, &click_area, selected);
+                click_area.grab_focus();
+            }
+        });
+        area.add_controller(click);
+
+        let key_state = state.clone();
+        let key_area = area.clone();
+        let keys = gtk::EventControllerKey::new();
+        keys.connect_key_pressed(move |_, key, _, _| {
+            let (selected, len) = {
+                let state = key_state.borrow();
+                (state.selected, state.points.len())
+            };
+            let target = match key {
+                gtk::gdk::Key::Left => selected.checked_sub(1),
+                gtk::gdk::Key::Right => selected.checked_add(1).filter(|index| *index < len),
+                gtk::gdk::Key::Home => (len > 0).then_some(0),
+                gtk::gdk::Key::End => len.checked_sub(1),
+                _ => None,
+            };
+            if let Some(target) = target {
+                select_spend_day(&key_state, &key_area, target);
+                glib::Propagation::Stop
+            } else {
+                glib::Propagation::Proceed
+            }
+        });
+        area.add_controller(keys);
+        Self {
+            area,
+            inspector,
+            state,
+        }
     }
 
     fn set_points(
         &self,
         points: &[codexbar_backend::presentation::SpendDailyPoint],
-        _currency: &str,
+        currency: &str,
+        source_currency: &str,
     ) {
-        *self.values.borrow_mut() = points.iter().map(|point| point.display_amount).collect();
+        let mut state = self.state.borrow_mut();
+        let selected_date = state
+            .points
+            .get(state.selected)
+            .map(|point| point.date.as_str());
+        let retained =
+            selected_date.and_then(|date| points.iter().position(|point| point.date == date));
+        state.points = points.to_vec();
+        state.selected = retained.unwrap_or_else(|| points.len().saturating_sub(1));
+        state.currency = currency.to_owned();
+        state.source_currency = source_currency.to_owned();
+        render_spend_inspector(&state);
+        drop(state);
         let description = if points.is_empty() {
             "No daily spend points are available for this range."
         } else {
-            "Bars show priced daily spend for the selected range. Missing or unpriced days are not shown as zero."
+            "Use Left and Right Arrow to select a day, or click a bar. Home and End select the first and last date in this reporting range."
         };
         self.area
             .update_property(&[gtk::accessible::Property::Description(description)]);
         self.area.queue_draw();
+    }
+}
+
+fn select_spend_day(
+    state: &Rc<RefCell<DailySpendChartState>>,
+    area: &gtk::DrawingArea,
+    index: usize,
+) {
+    let mut state = state.borrow_mut();
+    if state.points.is_empty() || index >= state.points.len() {
+        return;
+    }
+    state.selected = index;
+    render_spend_inspector(&state);
+    let point = &state.points[index];
+    area.update_property(&[gtk::accessible::Property::Description(&format!(
+        "Selected {}. {}",
+        point.date,
+        daily_spend_amount_text(point, &state.currency, &state.source_currency)
+    ))]);
+    area.queue_draw();
+}
+
+fn render_spend_inspector(state: &DailySpendChartState) {
+    let Some(point) = state.points.get(state.selected) else {
+        state
+            .inspector
+            .set_text("No daily spend points are available for this range.");
+        return;
+    };
+    state.inspector.set_text(&format!(
+        "{} · {}",
+        chrono::NaiveDate::parse_from_str(&point.date, "%Y-%m-%d")
+            .map(|date| date.format("%a, %b %-d, %Y").to_string())
+            .unwrap_or_else(|_| point.date.clone()),
+        daily_spend_amount_text(point, &state.currency, &state.source_currency)
+    ));
+}
+
+fn daily_spend_amount_text(
+    point: &codexbar_backend::presentation::SpendDailyPoint,
+    currency: &str,
+    source_currency: &str,
+) -> String {
+    let Some(source_amount) = point.source_amount else {
+        return "Amount unavailable".to_owned();
+    };
+    let value = if let Some(display_amount) = point.display_amount {
+        format_currency(Some(display_amount), currency, false)
+    } else {
+        format!(
+            "{} (display conversion unavailable)",
+            format_currency(Some(source_amount), source_currency, false)
+        )
+    };
+    if point.partial {
+        format!("≥{value} · partial")
+    } else {
+        value
     }
 }
 
@@ -1346,6 +1516,28 @@ mod tests {
         assert!(text.contains("USD "));
         assert!(text.contains(" · "));
         assert!(!text.contains("Unknown"));
+    }
+
+    #[test]
+    fn daily_spend_inspector_distinguishes_zero_unavailable_and_partial() {
+        use codexbar_backend::presentation::SpendDailyPoint;
+
+        let point = |source_amount, partial| SpendDailyPoint {
+            date: "2026-10-04".into(),
+            source_amount,
+            display_amount: source_amount,
+            partial,
+        };
+        let zero = daily_spend_amount_text(&point(Some(0.0), false), "USD", "USD");
+        assert!(zero.contains('0'));
+        assert!(!zero.contains("unavailable"));
+
+        let unavailable = daily_spend_amount_text(&point(None, false), "USD", "USD");
+        assert_eq!(unavailable, "Amount unavailable");
+
+        let partial = daily_spend_amount_text(&point(Some(3.25), true), "USD", "USD");
+        assert!(partial.starts_with('≥'));
+        assert!(partial.contains("partial"));
     }
 
     #[test]

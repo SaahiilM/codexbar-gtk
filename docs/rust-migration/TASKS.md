@@ -7,7 +7,7 @@ history. A checked box means **verified and merged**, not merely implemented.
 ## Resume here
 
 **Active upstream compatibility slice:** `fix/updated-calendar-date` adapts
-v0.88.3 update timestamps. Local candidate, release build pending.
+v0.88.3 update timestamps. BUILD126 candidate.
 
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
@@ -17,10 +17,10 @@ saved selection in GTK pickers when it is outside the supported options.
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
 | Current phase | BUILD124 macOS feature parity: distinguish retained quota readings after refresh failure. UG and C01–CG remain open. |
-| Last observed merge | PR #124 at `58943d3`; all three CI jobs passed on `d3d7404`. |
-| Active implementation | BUILD124/E229 stale quota tint. |
+| Last observed merge | PR #125 at `201fab6` with three successful CI jobs on `5fe9384`. |
+| Active implementation | BUILD126. Show the date and time for usage updates at least a day old. |
 | Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Verify BUILD124 CI, then reconcile the separate daily Spend inspector change. |
+| Next | Review BUILD126 and verify CI. Reconcile build metadata with earlier PRs before merge. |
 
 ### BUILD122/E226 — retire Python UI automation
 

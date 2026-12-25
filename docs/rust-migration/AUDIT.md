@@ -8711,3 +8711,5 @@ display, CI, and release version are pending.
 
 The locked GTK suite subsequently passed with 43 tests and 7 ignored. The
 ignored display-dependent checks and negative SVG loader test were not run.
+
+BUILD126 is reserved for this PR. CI is pending.

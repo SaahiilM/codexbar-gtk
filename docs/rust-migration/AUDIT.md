@@ -8708,3 +8708,6 @@ date fall in different years. Recent timestamps retain relative ages.
 All 93 locked core tests passed, including the 24-hour boundary and
 cross-year regression. Core formatting and diff checks passed. The GTK
 display, CI, and release version are pending.
+
+The locked GTK suite subsequently passed with 43 tests and 7 ignored. The
+ignored display-dependent checks and negative SVG loader test were not run.

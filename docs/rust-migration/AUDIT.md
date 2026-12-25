@@ -8732,6 +8732,24 @@ BUILD126 is reserved for this PR. CI is pending.
 
 Reconciled after PR #126 merged at `3e347f0`. Formatting and diff checks passed. CI pending on the updated branch.
 
+### Antigravity v0.88.3 source selection candidate
+
+The upstream Antigravity descriptor supports Automatic, CLI and statusLine.
+The upstream config setter validates and persists statusLine, and its Linux
+tests cover the local snapshot reader. GTK sends the exact source to the CLI.
+Its Antigravity picker opens with a prompt because the current provider listing
+does not report the saved source. Automatic remains an explicit action.
+
+The worker passed 104 backend tests, GTK tests, formatting and strict Clippy.
+Integration passed the focused source options test, strict GTK Clippy and the
+GTK picker regression under private Xvfb and D-Bus. The picker test is added to
+CI. The private bus activated portal services through its standard directories.
+No real provider calls, CI result, or release build are recorded here.
+
+BUILD127 is reserved for this PR. CI is pending.
+
+Reconciled after PR #128 merged at `3a69f7c`. Formatting, workflow YAML, and diff checks passed. CI pending.
+
 ### Provider catalog update for upstream v0.88.3
 
 Local candidate from `201fab6`. Adds seven provider IDs, three provider ID
@@ -8748,4 +8766,4 @@ the repository directory. No real provider calls or CI result.
 
 BUILD128 is reserved for this PR. CI is pending.
 
-Reconciled onto `main` at `3a69f7c` after PRs #126 and #128 merged. Formatting, strict all-target Clippy, workflow YAML parsing, and `git diff --check` passed. Locked tests passed: core (96), backend (100 unit plus 4 integration), and GTK (43 passed, 4 display-gated ignored; main 1 passed, 1 ignored; linkage 1 passed; asset and SVG tests ignored). No host GUI smoke or exact-head CI is claimed; CI pending.
+Reconciled onto `main` at `78b3dcf` after PR #127 merged. Formatting, strict all-target Clippy, workflow YAML parsing, and `git diff --check` passed. Locked tests passed on the combined head: core (96); backend (101 unit plus 4 integration); GTK (43 library passed, 4 display-gated ignored; main 2 passed, 2 ignored; linkage 1 passed; asset and SVG tests ignored). No host GUI smoke or exact-head CI is claimed; CI pending.

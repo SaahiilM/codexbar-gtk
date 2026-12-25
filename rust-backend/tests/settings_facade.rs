@@ -68,7 +68,12 @@ async fn settings_snapshot_actions_and_launch_at_login_work_through_public_servi
   hooks/list) printf '{"enabled":true,"events":[{"event":"session-start","executable":"fixture-hook","enabled":true}]}';;
   plugins/list) printf '[{"id":"fixture-plugin","name":"Fixture Plugin","version":"1"}]';;
   config/enable) [ "$3/$4" = "--provider/codex" ] || exit 31;;
-  config/set-source) [ "$3/$4/$5/$6" = "--provider/codex/--source/web" ] || exit 32;;
+  config/set-source)
+    [ "$3" = "--provider" ] && [ "$5" = "--source" ] || exit 32
+    case "$4/$6" in
+      codex/web|antigravity/statusline) ;;
+      *) exit 32;;
+    esac;;
   config/set-api-key) [ "$3/$4/$5/$6" = "--provider/codex/--api-key/synthetic-fixture-key" ] || exit 33;;
   hooks/disable) [ -z "$3" ] || exit 34;;
 esac
@@ -113,6 +118,16 @@ exit 0"#,
             source: ProviderSource::Web,
         },
         "codex",
+        Duration::from_secs(2),
+    )
+    .await
+    .unwrap();
+    provider_action(
+        &cli,
+        ProviderAction::SetSource {
+            source: ProviderSource::parse("statusline").expect("statusline source parses"),
+        },
+        "antigravity",
         Duration::from_secs(2),
     )
     .await

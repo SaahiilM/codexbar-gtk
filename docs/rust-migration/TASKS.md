@@ -48,7 +48,9 @@ No real providers or host GUI were used.
 full upstream v0.84.0 support, macOS parity, or UG acceptance. The page-state
 AT-SPI context was updated from `/generic[7]` to `/generic[8]` to account for
 the added inspector label; CI on prior head `1444569` passed all three checks.
-Exact-head CI is pending.
+Local checks on the reconciled head passed: formatting and strict Clippy, core
+96, backend 101 unit plus 4 integration, and GTK 44 library (4 ignored) under
+private D-Bus. Exact-head CI is pending.
 
 ### BUILD122/E226 — retire Python UI automation
 

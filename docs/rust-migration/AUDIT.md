@@ -8695,3 +8695,20 @@ Before reconciliation onto BUILD123, 13 dashboard tests, strict GTK Clippy,
 formatting and diff checks passed. The GTK rendered-meter regression passed
 under private Xvfb and D-Bus with synthetic data. Added that test to CI.
 No full desktop smoke or migration-gate acceptance is claimed.
+
+### v0.88.3 mixed-currency Spend candidate
+
+Upstream cost reports carry an optional report-level currency code. The
+parser now keeps monetary totals and same-named model rows separate by
+report currency. The dashboard and Spend page show per-currency amounts.
+The monetary day chart requires one report currency. Token counts and
+known-zero, unavailable, and partial cost semantics are covered by tests.
+
+The worker passed 93 core, 104 backend and 45 GTK tests, with seven GTK
+ignores. Formatting, strict Clippy, shell syntax and diff checks passed.
+Root rebuilt the native app and ran the Spend/Sessions smoke with synthetic
+USD and EUR CLI payloads under private Xvfb and D-Bus. The smoke passed,
+including retained-error, navigation and app teardown checks. Projection
+tests check the exact currency totals. The daily inspector branch also
+changes the Spend page and smoke fixture and needs separate reconciliation.
+No release build or CI result is recorded.

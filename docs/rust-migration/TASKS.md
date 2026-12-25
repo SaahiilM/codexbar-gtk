@@ -6,6 +6,9 @@ history. A checked box means **verified and merged**, not merely implemented.
 
 ## Resume here
 
+**Active upstream compatibility slice:** `t3/verify-and-fix-mixed-currency-spend`
+keeps cost totals and Models rows separate by currency. Local candidate.
+
 **Active parity slice:** `feat/preserve-imported-picker-value` — preserve the
 saved selection in GTK pickers when it is outside the supported options.
 

@@ -658,6 +658,7 @@ pub enum ProviderSource {
     Cli,
     Oauth,
     Api,
+    Statusline,
 }
 
 impl ProviderSource {
@@ -668,6 +669,19 @@ impl ProviderSource {
             Self::Cli => "cli",
             Self::Oauth => "oauth",
             Self::Api => "api",
+            Self::Statusline => "statusline",
+        }
+    }
+
+    pub fn parse(value: &str) -> Option<Self> {
+        match value {
+            "auto" => Some(Self::Auto),
+            "web" => Some(Self::Web),
+            "cli" => Some(Self::Cli),
+            "oauth" => Some(Self::Oauth),
+            "api" => Some(Self::Api),
+            "statusline" => Some(Self::Statusline),
+            _ => None,
         }
     }
 }
@@ -1051,6 +1065,26 @@ mod tests {
 
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
     static PROCESS_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+    #[test]
+    fn provider_source_cli_values_parse_and_serialize() {
+        for (source, value) in [
+            (ProviderSource::Auto, "auto"),
+            (ProviderSource::Web, "web"),
+            (ProviderSource::Cli, "cli"),
+            (ProviderSource::Oauth, "oauth"),
+            (ProviderSource::Api, "api"),
+            (ProviderSource::Statusline, "statusline"),
+        ] {
+            assert_eq!(ProviderSource::parse(value), Some(source));
+            assert_eq!(source.as_str(), value);
+            assert_eq!(
+                serde_json::to_value(source).unwrap(),
+                serde_json::Value::String(value.to_owned())
+            );
+        }
+        assert_eq!(ProviderSource::parse("unsupported"), None);
+    }
 
     struct Fixture {
         dir: PathBuf,

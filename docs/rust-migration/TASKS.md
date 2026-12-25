@@ -16,11 +16,11 @@ saved selection in GTK pickers when it is outside the supported options.
 | Field | Current checkpoint |
 | --- | --- |
 | Goal | Fully native Rust GTK4/libadwaita application with verified packaging and legacy runtime removal. |
-| Current phase | BUILD126 adds dates to older usage updates. UG and C01–CG remain open. |
-| Last observed merge | PR #126 at `3e347f0`; all three checks passed on `9719e45`. |
-| Active implementation | BUILD126/E230 on `fix/updated-calendar-date`. |
+| Current phase | BUILD127 adds Antigravity statusLine. UG and C01–CG remain open. |
+| Last observed merge | PR #128 at `3a69f7c`; all three checks passed on `3e16c6b`. |
+| Active implementation | BUILD127 on `t3/verify-and-implement-antigravity-source`. |
 | Local runtime | E226 private-Weston evidence remains as recorded. The X11 Import chooser fix passed the full private Xvfb/D-Bus Settings smoke and a second import-only run; exact preference/import assertions and app-owned window guards remain enabled. No host GUI/session or KDE parity claim. |
-| Next | Verify PR #128 CI, then reconcile the Antigravity source, provider catalog, and daily Spend inspector PRs in build order. |
+| Next | Verify PR #127 CI, then reconcile the provider catalog and daily Spend inspector PRs. |
 
 ### BUILD122/E226 — retire Python UI automation
 
